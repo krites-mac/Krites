@@ -1,0 +1,17 @@
+/* Testi nuovi del gruppo sistema (domanda rapida, Comandi Rapidi, Spotlight): da fondere nel catalogo. */
+"Chiedi al consiglio" = "Ask the Council";
+"Apre Krites e avvia una discussione con i partecipanti, i round e il giudice scelti nell'app." = "Opens Krites and starts a discussion with the participants, rounds and judge chosen in the app.";
+"Chiedi al consiglio ${question}" = "Ask the Council ${question}";
+"Spazio" = "Space";
+"Domanda rapida" = "Quick Question";
+"Chiedi al consiglio…" = "Ask the Council…";
+"Domanda per il consiglio" = "Question for the Council";
+"↩ avvia la discussione con i partecipanti scelti · Esc chiude" = "↩ starts the discussion with the chosen participants · Esc closes";
+"Da qualsiasi app apre un campo per chiedere al consiglio: ↩ avvia la discussione con i partecipanti scelti, Esc chiude." = "Opens a field to ask the Council from any app: ↩ starts the discussion with the chosen participants, Esc closes.";
+"Questa combinazione è già usata: scegline un'altra." = "This combination is already in use: choose another one.";
+"Domanda rapida da tastiera" = "Quick question shortcut";
+"Premi la combinazione…" = "Press the shortcut…";
+"Esc annulla" = "Esc cancels";
+"Fai clic e premi la nuova combinazione" = "Click and press the new shortcut";
+"Scorciatoia della domanda rapida" = "Quick question shortcut";
+"Domanda rapida…" = "Quick Question…";
