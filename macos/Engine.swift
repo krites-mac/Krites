@@ -139,27 +139,24 @@ enum MainRunLoop {
     /// Accoda `body` al run loop principale, nei modi comuni (anche durante scorrimento e menu), e lo sveglia.
     nonisolated static func perform(_ body: @escaping @MainActor () -> Void) {
         let loop = CFRunLoopGetMain()
-        // nonisolated(unsafe): `body` è isolato al main actor e qui si esegue solo dentro `assumeIsolated`, sul main thread;
-        // il blocco del run loop non lo tocca altrove (il compilatore non sa che gira sul main run loop).
-        nonisolated(unsafe) let work = body
-        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { MainActor.assumeIsolated { work() } }
+        // In Swift 6 una chiusura @MainActor è Sendable: si passa al run loop così com'è. Gira sul main thread,
+        // ma il compilatore non sa che il blocco va sul main run loop: da qui `assumeIsolated`.
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { MainActor.assumeIsolated { body() } }
         CFRunLoopWakeUp(loop)
     }
 
     /// Come `perform`, ma attende il risultato.
     nonisolated static func run<T>(_ body: @escaping @MainActor () -> T) async -> T {
-        // nonisolated(unsafe): `body` gira una sola volta, sul main thread, dentro `perform`.
-        nonisolated(unsafe) let work = body
+        // `body` gira una sola volta, sul main thread, dentro `perform`.
         return await withCheckedContinuation { (c: CheckedContinuation<T, Never>) in
-            perform { c.resume(returning: work()) }
+            perform { c.resume(returning: body()) }
         }
     }
 
     /// Timer sul run loop principale nei modi comuni. Va creato e fermato sul main thread.
     @MainActor static func timer(after seconds: TimeInterval, repeats: Bool = false, _ body: @escaping @MainActor () -> Void) -> Timer {
-        // nonisolated(unsafe): `body` è isolato al main actor e il timer sta sul run loop principale (vedi `perform`).
-        nonisolated(unsafe) let work = body
-        let t = Timer(timeInterval: seconds, repeats: repeats) { _ in MainActor.assumeIsolated { work() } }
+        // `body` è isolato al main actor e il timer sta sul run loop principale (vedi `perform`).
+        let t = Timer(timeInterval: seconds, repeats: repeats) { _ in MainActor.assumeIsolated { body() } }
         RunLoop.main.add(t, forMode: .common)
         return t
     }
