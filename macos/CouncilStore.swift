@@ -113,7 +113,7 @@ final class CouncilStore {
     }
 
     // Dibattito mostrato (nil = composer)
-    @ObservationIgnored @ObservablePublished var current: DebateState?
+    var current: DebateState?
     var engineReady = false
 
     let port: () -> Int

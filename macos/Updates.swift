@@ -720,7 +720,7 @@ final class UpdateProgress {
 
     enum Phase: Equatable { case idle, available(String), downloading(String), ready(String), waiting(String) }
 
-    @ObservationIgnored @ObservablePublished var phase = Phase.idle
+    var phase = Phase.idle
     var status = L("Download…")
     /// nil = avanzamento indeterminato (verifica).
     var fraction: Double? = 0
