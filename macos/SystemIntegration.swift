@@ -9,7 +9,7 @@ import CoreSpotlight
 
 // MARK: - Preferenze della scorciatoia
 
-/// Scorciatoia globale della domanda rapida, in UserDefaults. Predefinita ⌃⌥Spazio, attiva.
+/// Scorciatoia globale della domanda rapida, in UserDefaults. Predefinita ⌥⇧Spazio, attiva.
 enum QuickEntryHotKey {
     static let enabledKey = "QuickEntryHotKeyEnabled"
     static let keyCodeKey = "QuickEntryHotKeyCode"
@@ -24,7 +24,8 @@ enum QuickEntryHotKey {
         /// Nome del tasto letto alla registrazione, per i tasti senza un nome fisso (lettere, cifre…).
         var keyLabel: String?
 
-        static let `default` = Shortcut(keyCode: UInt32(kVK_Space), modifiers: [.control, .option], keyLabel: nil)
+        // Non ⌃⌥Spazio: in macOS è "Seleziona la sorgente successiva nel menu Inserimento" (attiva di serie con due tastiere).
+        static let `default` = Shortcut(keyCode: UInt32(kVK_Space), modifiers: [.option, .shift], keyLabel: nil)
         static let allowedModifiers: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
 
         var carbonModifiers: UInt32 {
@@ -230,10 +231,17 @@ extension AppDelegate {
             for _ in 0..<40 where !self.store.canStart {
                 try? await Task.sleep(for: .milliseconds(250))
             }
-            guard self.store.canStart, self.store.question == q else { return }
+            // Non avviata: la bozza non va persa, resta con la domanda in fondo (come con gli allegati).
+            let keepBoth = { if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { self.store.question = draft + "\n\n" + q } }
+            guard self.store.question == q else { return }
+            guard self.store.canStart else { keepBoth(); return }
             await self.store.start()
-            // Avviata: torna la bozza che c'era prima.
-            if self.store.startError == nil, self.store.question.isEmpty { self.store.question = draft }
+            if self.store.startError == nil {
+                // Avviata: torna la bozza che c'era prima.
+                if self.store.question.isEmpty { self.store.question = draft }
+            } else if self.store.question == q {
+                keepBoth()
+            }
         }
     }
 

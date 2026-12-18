@@ -29,6 +29,8 @@ final class SpotlightIndex {
     private var loadedState = false
     private var running = false
     private var again = false
+    /// Eliminate durante un passaggio in corso: il passaggio non deve rimetterle nell'indice.
+    private var removed = Set<String>()
     private var port: () -> Int = { 0 }
 
     private init() {}
@@ -63,6 +65,7 @@ final class SpotlightIndex {
         let key = String(id)
         loadState()
         indexed[key] = nil
+        removed.insert(key)
         saveState()
         CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: [Self.identifier(id)]) { _ in }
     }
@@ -72,7 +75,10 @@ final class SpotlightIndex {
         guard p != 0, let data = try? await Engine.call(p, "GET", "/api/debates"),
               let list = try? JSONDecoder().decode([DebateSummary].self, from: data) else { return }
         loadState()
+        removed.removeAll()
         var items: [CSSearchableItem] = []
+        /// Firme da registrare solo dopo l'indicizzazione riuscita (nil = da ritentare al prossimo passaggio).
+        var signatures: [String: String?] = [:]
         var seen = Set<String>()
         for d in list {
             let key = String(d.id)
@@ -81,25 +87,43 @@ final class SpotlightIndex {
             guard indexed[key] != signature else { continue }
             // Il verdetto c'è solo a discussione finita; prima bastano titolo e domanda.
             var verdict: String?
-            if d.status != "running", p == port(),
-               let detail = try? await Engine.call(p, "GET", "/api/debates/\(d.id)"),
-               let j = try? JSONSerialization.jsonObject(with: detail) as? [String: Any] {
-                verdict = j["verdict"] as? String
+            var complete = true
+            if d.status != "running" {
+                if p == port(), let detail = try? await Engine.call(p, "GET", "/api/debates/\(d.id)"),
+                   let j = try? JSONSerialization.jsonObject(with: detail) as? [String: Any] {
+                    verdict = j["verdict"] as? String
+                } else {
+                    complete = false // dettaglio non letto: si indicizza senza verdetto e si ritenta
+                }
             }
             items.append(Self.item(d, verdict: verdict))
-            indexed[key] = signature
+            signatures[key] = complete ? signature : nil
         }
+        // Eliminata mentre si leggevano i dettagli: fuori da questo passaggio.
+        items.removeAll { item in removed.contains(where: { Self.identifier(Int($0) ?? -1) == item.uniqueIdentifier }) }
+        for k in removed { signatures[k] = nil }
         // Con la cronologia intera in mano (meno del limite) si tolgono anche le discussioni sparite.
         var gone: [String] = []
         if list.count < Self.listLimit {
             gone = indexed.keys.filter { !seen.contains($0) }
-            for k in gone { indexed[k] = nil }
         }
         guard !items.isEmpty || !gone.isEmpty else { return }
-        saveState()
         let index = CSSearchableIndex.default()
-        if !items.isEmpty { try? await index.indexSearchableItems(items) }
-        if !gone.isEmpty { try? await index.deleteSearchableItems(withIdentifiers: gone.compactMap(Int.init).map(Self.identifier)) }
+        if !items.isEmpty {
+            do {
+                try await index.indexSearchableItems(items)
+                for (k, s) in signatures { if let s { indexed[k] = s } }
+            } catch {
+                // Niente firme: al prossimo passaggio si ritenta.
+            }
+        }
+        if !gone.isEmpty {
+            do {
+                try await index.deleteSearchableItems(withIdentifiers: gone.compactMap(Int.init).map(Self.identifier))
+                for k in gone { indexed[k] = nil }
+            } catch {}
+        }
+        saveState()
     }
 
     private static func item(_ d: DebateSummary, verdict: String?) -> CSSearchableItem {
