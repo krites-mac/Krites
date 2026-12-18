@@ -774,6 +774,7 @@ struct GeneralPage: View {
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
+                QuickEntryShortcutRow()
             }
             SettingsSection(L("Aggiornamenti")) {
                 SettingsRow(L("Controlla gli aggiornamenti"),
