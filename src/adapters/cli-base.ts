@@ -4,7 +4,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { appKeyNames } from "../bootstrap.ts";
 import { config } from "../config.ts";
 import { CLI_NOT_LOGGED_IN, CodedError } from "../errors.ts";
@@ -15,6 +15,8 @@ export { findCli } from "./cli-find.ts";
 export const SANDBOX_DIR = mkdtempSync(join(tmpdir(), "krites-"));
 
 /** Processi CLI in corso: alla chiusura del motore vanno fermati, o continuano a consumare l'abbonamento. */
+/** Dopo SIGTERM, tempo concesso alla CLI per chiudersi prima di SIGKILL. */
+export const KILL_GRACE_MS = 5_000;
 const children = new Set<ChildProcess>();
 export function killCliChildren(): void {
   for (const c of children) c.kill("SIGTERM");
@@ -53,6 +55,8 @@ export interface CliSpec {
   timeoutMs: number;
   /** Tempo massimo senza output su stdout (dall'avvio e tra due pezzi); undefined = nessuno. */
   idleMs?: number;
+  /** Attesa dopo SIGTERM prima di SIGKILL (predefinita KILL_GRACE_MS). */
+  killGraceMs?: number;
   signal?: AbortSignal;
   /** Stdout riga per riga (l'ultima anche senza a capo, alla chiusura); senza, stdout si accumula in `out`. */
   onLine?: (line: string) => void;
@@ -82,7 +86,16 @@ export function runCli(spec: CliSpec): Promise<CliRun> {
   return new Promise((resolve, reject) => {
     const { signal } = spec;
     if (signal?.aborted) return reject(signal.reason ?? Object.assign(new Error("annullato"), { name: "AbortError" }));
-    const child = spawn(spec.bin, spec.args, { cwd: SANDBOX_DIR, env: spec.env, stdio: ["pipe", "pipe", "pipe"] });
+    // Binario trovato in una cartella di riserva (nvm, Volta…): spesso è uno script `#!/usr/bin/env node`, che
+    // senza la sua cartella nel PATH non trova `node` (exit 127 invece di una risposta).
+    const env = spec.bin.includes("/") ? { ...spec.env, PATH: [dirname(spec.bin), spec.env.PATH].filter(Boolean).join(":") } : spec.env;
+    const child = spawn(spec.bin, spec.args, { cwd: SANDBOX_DIR, env, stdio: ["pipe", "pipe", "pipe"] });
+    // SIGTERM, poi SIGKILL se il processo non si chiude (un wrapper che non inoltra il segnale lascerebbe la voce appesa).
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      child.kill("SIGTERM");
+      killTimer ??= setTimeout(() => child.kill("SIGKILL"), spec.killGraceMs ?? KILL_GRACE_MS);
+    };
     let out = "";
     let err = "";
     let pending = "";
@@ -92,14 +105,14 @@ export function runCli(spec: CliSpec): Promise<CliRun> {
     const touch = () => {
       if (spec.idleMs === undefined) return;
       clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => { stalled = true; child.kill("SIGTERM"); }, spec.idleMs);
+      idleTimer = setTimeout(() => { stalled = true; stop(); }, spec.idleMs);
     };
     // Testo e non Buffer: un carattere accentato a cavallo di due pezzi non diventa "�".
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
     children.add(child);
-    const timer = setTimeout(() => { timedOut = true; child.kill("SIGTERM"); }, spec.timeoutMs);
-    const onAbort = () => child.kill("SIGTERM");
+    const timer = setTimeout(() => { timedOut = true; stop(); }, spec.timeoutMs);
+    const onAbort = () => stop();
     signal?.addEventListener("abort", onAbort, { once: true });
     touch();
 
@@ -120,6 +133,7 @@ export function runCli(spec: CliSpec): Promise<CliRun> {
     child.on("close", (code) => {
       clearTimeout(timer);
       clearTimeout(idleTimer);
+      clearTimeout(killTimer);
       children.delete(child);
       signal?.removeEventListener("abort", onAbort);
       spec.onLine?.(pending);
