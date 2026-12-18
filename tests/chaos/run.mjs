@@ -18,6 +18,7 @@ import "./scenarios/streaming.mjs";
 import "./scenarios/motore.mjs";
 import "./scenarios/rete-tm.mjs";
 import "./scenarios/za-qualita.mjs";
+import "./scenarios/zz-cli.mjs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
