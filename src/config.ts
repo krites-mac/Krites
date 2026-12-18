@@ -3,6 +3,7 @@ import { readFileSync, existsSync, writeFileSync, renameSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { familyOf, AUTO } from "./family.ts";
+import { CLI_BINS, findCli, type CliKind } from "./adapters/cli-find.ts";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -34,7 +35,8 @@ export interface Provider {
 export interface ModelDef {
   id: string;
   label: string;
-  kind: "claude-cli" | "openai";
+  /** "openai": API compatibile OpenAI; gli altri sono CLI in abbonamento (Claude Code, Codex, GitHub Copilot). */
+  kind: "claude-cli" | "codex-cli" | "copilot-cli" | "openai";
   provider?: string;
   model: string;
   /** Modelli di riserva dello stesso provider, provati se il principale è occupato o ritirato. */
@@ -134,7 +136,7 @@ export function validateSelection(input: unknown): Selection {
   const seen = new Set<string>();
   const models: ModelDef[] = s.models.map((m) => {
     if (!m || typeof m.id !== "string" || typeof m.model !== "string" || typeof m.label !== "string") throw new Error("modello non valido");
-    if (m.kind !== "claude-cli" && m.kind !== "openai") throw new Error(`tipo non valido per ${m.id}`);
+    if (m.kind !== "openai" && !isCliKind(m.kind)) throw new Error(`tipo non valido per ${m.id}`);
     if (m.kind === "openai" && (!m.provider || !config.providers[m.provider])) throw new Error(`provider sconosciuto per ${m.id}`);
     if (seen.has(m.id)) throw new Error(`id duplicato: ${m.id}`);
     seen.add(m.id);
@@ -180,9 +182,18 @@ export function saveReplacement(m: ModelDef, oldModel: string): void {
   saveSelection(saved);
 }
 
-/** Un modello è utilizzabile se è Claude (abbonamento) o se la chiave del suo provider è impostata. */
+/** Voce di una CLI in abbonamento (Claude Code, Codex, GitHub Copilot). */
+export function isCliKind(kind: unknown): kind is CliKind {
+  return typeof kind === "string" && Object.hasOwn(CLI_BINS, kind);
+}
+
+/**
+ * Un modello è utilizzabile se è Claude (abbonamento), una CLI in abbonamento installata (Codex, Copilot: solo se
+ * il binario c'è) o se la chiave del suo provider è impostata.
+ */
 export function isAvailable(m: ModelDef): boolean {
   if (m.kind === "claude-cli") return true;
+  if (isCliKind(m.kind)) return findCli(CLI_BINS[m.kind]) !== undefined;
   const p = m.provider ? config.providers[m.provider] : undefined;
   return Boolean(p && process.env[p.keyEnv]?.trim());
 }

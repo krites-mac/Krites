@@ -3,6 +3,7 @@ import { config, type Provider } from "./config.ts";
 import { once, HttpError, isHardLimit } from "./adapters/openai-compat.ts";
 import { familyOf } from "./family.ts";
 import { redact } from "./redact.ts";
+import { CLI_BINS, findCli, type CliKind } from "./adapters/cli-find.ts";
 
 export interface CatalogModel {
   id: string;
@@ -179,4 +180,34 @@ export async function familyChain(providerId: string, family: string, preferred?
   const pick = (f: string) => cat.filter((c) => c.family === f && c.free !== false).map((c) => c.id);
   const all = [...pick(family), ...(RELATED[family] ?? []).flatMap(pick)];
   return preferred && preferred !== "auto" ? [preferred, ...all.filter((id) => id !== preferred)] : all;
+}
+
+/** CLI in abbonamento: voce da aggiungere alla selezione e comando per fare l'accesso (lo esegue l'utente). */
+export interface CliCatalogEntry {
+  kind: CliKind;
+  label: string;
+  bin: string;
+  /** Il binario c'è (PATH della shell di login o cartelle di installazione note). */
+  installed: boolean;
+  /** Comando da far eseguire all'utente nel Terminale per collegare l'abbonamento. */
+  login: string;
+  /** Voce pronta per la selezione (disattivata: la attiva l'utente). */
+  voice: { id: string; label: string; kind: CliKind; model: string; default: false };
+}
+
+const CLI_INFO: Record<CliKind, { id: string; label: string; model: string; login: string }> = {
+  "claude-cli": { id: "claude", label: "Claude", model: "sonnet", login: "claude auth login" },
+  "codex-cli": { id: "codex", label: "Codex", model: "auto", login: "codex login" },
+  "copilot-cli": { id: "copilot", label: "Copilot", model: "auto", login: "copilot login" },
+};
+
+/** Le CLI in abbonamento conosciute e quali sono installate (nessuna chiamata: non consuma quota). */
+export function cliCatalog(): CliCatalogEntry[] {
+  return (Object.keys(CLI_BINS) as CliKind[]).map((kind) => {
+    const i = CLI_INFO[kind];
+    return {
+      kind, label: i.label, bin: CLI_BINS[kind], installed: findCli(CLI_BINS[kind]) !== undefined, login: i.login,
+      voice: { id: i.id, label: i.label, kind, model: i.model, default: false },
+    };
+  });
 }

@@ -1,15 +1,20 @@
-// Verifica chiavi e modelli: `npm run check` (aggiungi `-- --claude` per provare anche Claude).
-import { config, isAvailable } from "./config.ts";
+// Verifica chiavi e modelli: `npm run check` (aggiungi `-- --claude` per provare anche Claude, `-- --cli` per
+// Codex e Copilot: consumano l'abbonamento).
+import { config, isAvailable, isCliKind } from "./config.ts";
 import { chat } from "./adapters/index.ts";
 
 const withClaude = process.argv.includes("--claude");
+const withCli = process.argv.includes("--cli");
 
 for (const m of config.models) {
   if (m.kind === "claude-cli" && !withClaude) {
     console.log(`·  ${m.label.padEnd(15)} saltato (usa --claude per provarlo)`);
     continue;
   }
-  if (!isAvailable(m)) {
+  if (m.kind !== "claude-cli" && isCliKind(m.kind)) {
+    if (!isAvailable(m)) { console.log(`·  ${m.label.padEnd(15)} CLI non installata`); continue; }
+    if (!withCli) { console.log(`·  ${m.label.padEnd(15)} saltato (usa --cli per provarlo)`); continue; }
+  } else if (!isAvailable(m)) {
     console.log(`·  ${m.label.padEnd(15)} nessuna chiave per "${m.provider}" (Impostazioni ▸ Chiavi API o .env)`);
     continue;
   }

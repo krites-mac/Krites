@@ -15,6 +15,8 @@
     { "id": "qwen",     "label": "Qwen",     "kind": "openai", "provider": "groq",       "family": "qwen",     "model": "auto", "default": true },
     { "id": "nemotron", "label": "Nemotron", "kind": "openai", "provider": "openrouter", "family": "nemotron", "model": "auto", "default": true },
     { "id": "gemma", "label": "Gemma", "kind": "openai", "provider": "openrouter", "family": "gemma", "model": "auto", "default": true },
-    { "id": "mistral",  "label": "Mistral",  "kind": "openai", "provider": "mistral",    "family": "mistral",  "model": "auto", "default": false }
+    { "id": "mistral",  "label": "Mistral",  "kind": "openai", "provider": "mistral",    "family": "mistral",  "model": "auto", "default": false },
+    { "id": "codex",    "label": "Codex",    "kind": "codex-cli",   "model": "auto", "default": false },
+    { "id": "copilot",  "label": "Copilot",  "kind": "copilot-cli", "model": "auto", "default": false }
   ]
 }

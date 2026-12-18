@@ -1,6 +1,8 @@
 import { config, type ModelDef } from "../config.ts";
 import { modelsToTry, promote, demote } from "../health.ts";
 import { chatClaude } from "./claude-cli.ts";
+import { chatCodex } from "./codex-cli.ts";
+import { chatCopilot } from "./copilot-cli.ts";
 import { chatOpenAI } from "./openai-compat.ts";
 import type { ChatRequest, ChatResult } from "./types.ts";
 
@@ -8,6 +10,8 @@ export type { ChatRequest, ChatResult } from "./types.ts";
 
 export async function chat(m: ModelDef, req: ChatRequest): Promise<ChatResult> {
   if (m.kind === "claude-cli") return chatClaude(m.model, req);
+  if (m.kind === "codex-cli") return chatCodex(m.model, req);
+  if (m.kind === "copilot-cli") return chatCopilot(m.model, req);
   const p = m.provider ? config.providers[m.provider] : undefined;
   if (!p) throw new Error(`provider "${m.provider}" non definito in models.json`);
   // Catena della voce: il modello che rispondeva al controllo d'avvio, poi le altre varianti.

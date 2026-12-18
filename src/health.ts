@@ -2,7 +2,7 @@
 // automatica attiva, sostituisce quelli fuori uso con il migliore disponibile dello stesso provider.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { config, isAvailable, DATA_DIR, saveReplacement, writeFileAtomic, type ModelDef } from "./config.ts";
+import { config, isAvailable, isCliKind, DATA_DIR, saveReplacement, writeFileAtomic, type ModelDef } from "./config.ts";
 import { listCatalog, probe, familyChain } from "./catalog.ts";
 import { AUTO, familyOf } from "./family.ts";
 import { redact } from "./redact.ts";
@@ -237,6 +237,11 @@ export function runHealthCheck(force = false): Promise<void> {
   const byProvider = new Map<string, ModelDef[]>();
   for (const m of config.models) {
     if (m.kind === "claude-cli") { health.set(m.id, { status: "ok" }); continue; }
+    // Codex e Copilot: nessuna prova (consumerebbe l'abbonamento), solo se il binario c'è.
+    if (isCliKind(m.kind)) {
+      health.set(m.id, isAvailable(m) ? { status: "ok" } : { status: "nokey", ...noted("CLI non installata", "health_cli_missing") });
+      continue;
+    }
     const c = cache[m.id];
     if (c && c.sig === signature(m) && Date.now() - c.at < CACHE_TTL && isAvailable(m) && !isTemporary(c.health)) {
       health.set(m.id, c.health);
