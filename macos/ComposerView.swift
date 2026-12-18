@@ -384,13 +384,10 @@ struct ComposerView: View {
         .font(Brand.Fonts.body)
         .foregroundStyle(Brand.secondaryText)
         .fixedSize(horizontal: false, vertical: true)
-        .alert(presetNaming.map { if case .save = $0 { return L("Salva come consiglio") } else { return L("Rinomina il consiglio") } } ?? "",
-               isPresented: Binding(get: { presetNaming != nil }, set: { if !$0 { presetNaming = nil } })) {
-            TextField(L("Nome"), text: $presetName)
-            Button(L("Salva")) { commitPresetName() }
-            Button(L("Annulla"), role: .cancel) {}
-        } message: {
-            Text("Partecipanti, ruoli, giudice, ricerca sul web e round attuali, applicabili in un clic.")
+        // Foglio e non avviso: un avviso si chiude a ogni pulsante e non può dire sotto il campo che il nome è già usato.
+        .sheet(item: $presetNaming) { mode in
+            PresetNameSheet(mode: mode, name: $presetName, presets: store.presets,
+                            commit: { commitPresetName(mode) }, cancel: { presetNaming = nil })
         }
         .confirmationDialog(presetToDelete.map { String(format: L("Eliminare il consiglio «%@»?"), $0.name) } ?? "",
                             isPresented: Binding(get: { presetToDelete != nil }, set: { if !$0 { presetToDelete = nil } }),
@@ -400,15 +397,14 @@ struct ComposerView: View {
         }
     }
 
-    private func commitPresetName() {
-        guard let mode = presetNaming else { return }
+    /// Se non riesce il foglio resta aperto col nome scritto (mai testo perso).
+    private func commitPresetName(_ mode: PresetNaming) {
         let ok: Bool
         switch mode {
         case .save: ok = store.savePreset(named: presetName)
         case .rename(let id): ok = store.renamePreset(id, to: presetName)
         }
-        if !ok { NSSound.beep() }
-        presetNaming = nil
+        if ok { presetNaming = nil } else { NSSound.beep() }
     }
 
     /// Consigli salvati: un clic applica la composizione (spunta su quello uguale alla scelta attuale).
@@ -766,5 +762,65 @@ struct FlowLayout: Layout {
             x += size.width + spacing
             lineHeight = max(lineHeight, size.height)
         }
+    }
+}
+
+/// Nome di un consiglio da salvare o rinominare, come "Salva con nome" sul Mac. Rinominando con il nome di un altro
+/// consiglio il pulsante resta disattivato e il motivo è scritto sotto il campo; salvando con un nome già usato si chiede
+/// se sostituire quel consiglio (pulsante distruttivo "Sostituisci", HIG Alerts). Annulla ed Esc chiudono senza salvare.
+private struct PresetNameSheet: View {
+    let mode: ComposerView.PresetNaming
+    @Binding var name: String
+    let presets: [CouncilPreset]
+    let commit: () -> Void
+    let cancel: () -> Void
+    @State private var replacing: CouncilPreset?
+    @FocusState private var focused: Bool
+
+    private var renamingID: UUID? { if case .rename(let id) = mode { id } else { nil } }
+    private var clash: CouncilPreset? { CouncilPreset.named(name, in: presets, except: renamingID) }
+    private var disabled: Bool { CouncilPreset.cleanName(name).isEmpty || (renamingID != nil && clash != nil) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(renamingID == nil ? L("Salva come consiglio") : L("Rinomina il consiglio")).font(.headline)
+            Text("Partecipanti, ruoli, giudice, ricerca sul web e round attuali, applicabili in un clic.")
+                .foregroundStyle(Brand.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                TextField(L("Nome"), text: $name)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($focused)
+                    .onSubmit(confirm)
+                if renamingID != nil, clash != nil {
+                    Text(L("Esiste già un consiglio con questo nome"))
+                        .font(.callout)
+                        .foregroundStyle(Brand.danger)
+                }
+            }
+            HStack {
+                Spacer()
+                Button(L("Annulla"), role: .cancel, action: cancel).keyboardShortcut(.cancelAction)
+                Button(renamingID == nil ? L("Salva") : L("Rinomina"), action: confirm)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(disabled)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+        .onAppear { focused = true }
+        .confirmationDialog(replacing.map { String(format: L("Esiste già un consiglio «%@». Vuoi sostituirlo?"), $0.name) } ?? "",
+                            isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }),
+                            titleVisibility: .visible) {
+            Button(L("Sostituisci"), role: .destructive, action: commit)
+            Button(L("Annulla"), role: .cancel) {}
+        } message: {
+            Text(L("Il consiglio salvato prenderà la composizione attuale."))
+        }
+    }
+
+    private func confirm() {
+        guard !disabled else { NSSound.beep(); return }
+        if renamingID == nil, let c = clash { replacing = c } else { commit() }
     }
 }

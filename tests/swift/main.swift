@@ -475,6 +475,15 @@ check(accU.merge(["type": "delta", "phase": "initial", "modelId": "a", "text": "
 check(accU.drop(["phase": "initial", "modelId": "a"], debateId: 1), "1|0|initial|a", "delta: chiave")
 check(accU.texts.keys.sorted(), ["1|1|initial|a"], "delta: testo chiuso tolto")
 
+// MARK: Consigli salvati: nome già usato
+
+let presetA = CouncilPreset(name: "Fatti verificati", selected: ["a"], roles: [:], judge: "claude", webSearch: false, rounds: 2)
+let presetB = CouncilPreset(name: "Rapido", selected: ["b"], roles: [:], judge: "claude", webSearch: false, rounds: 0)
+check(CouncilPreset.named("  fatti   VERIFICATI ", in: [presetA, presetB])?.id, presetA.id, "consiglio: nome già usato (maiuscole e spazi)")
+check(CouncilPreset.named("Fatti verificati", in: [presetA, presetB], except: presetA.id)?.id, nil, "consiglio: il proprio nome non è un conflitto")
+check(CouncilPreset.named("Rapido", in: [presetA, presetB], except: presetA.id)?.id, presetB.id, "consiglio: nome di un altro consiglio")
+check(CouncilPreset.named("   ", in: [presetA, presetB])?.id, nil, "consiglio: nome vuoto, nessun conflitto")
+
 // MARK: String Catalog: ogni lingua ha tutte le chiavi e gli stessi segnaposto della sorgente (accodate)
 
 /// Segnaposto di un formato printf/NSString, normalizzati a "posizione:tipo" e ordinati (%% escluso).
