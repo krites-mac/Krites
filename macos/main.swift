@@ -321,7 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         window.toolbarStyle = .unified
         // Icona dell'aggiornamento: solo con la barra laterale chiusa (lì starebbe l'avanzamento).
         // `$phase` emette prima del cambio: si usa il valore ricevuto, non quello letto dalla proprietà.
-        UpdateProgress.shared.$phase.sink { [weak self] p in self?.refreshUpdateItem(phase: p) }.store(in: &observers)
+        observeUpdatePhase()
         sidebarItem.publisher(for: \.isCollapsed).sink { [weak self] _ in self?.refreshUpdateItem(phase: UpdateProgress.shared.phase) }.store(in: &observers)
         window.setContentSize(NSSize(width: 1200, height: 800))
         window.center()
@@ -347,10 +347,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         window.makeKeyAndOrderFront(nil)
 
         // Titolo = domanda, sottotitolo = meta; si aggiornano con la discussione mostrata.
-        store.$current
-            .receive(on: RunLoop.main)
-            .sink { [weak self] d in self?.updateTitle(d) }
-            .store(in: &observers)
+        observeCurrentTitle()
+    }
+
+    /// Titolo e sottotitolo seguono la discussione mostrata. `onChange` arriva prima del cambio (willSet): si rilegge
+    /// e ci si riscrive al giro dopo del main actor, come faceva `.receive(on: RunLoop.main)`.
+    private func observeCurrentTitle() {
+        withObservationTracking { updateTitle(store.current) } onChange: { [weak self] in
+            Task { @MainActor in self?.observeCurrentTitle() }
+        }
+    }
+
+    private func observeUpdatePhase() {
+        withObservationTracking { refreshUpdateItem(phase: UpdateProgress.shared.phase) } onChange: { [weak self] in
+            Task { @MainActor in self?.observeUpdatePhase() }
+        }
     }
 
     private static let titleDate: DateFormatter = {
@@ -824,17 +835,18 @@ struct HelpView: View {
 
 /// Stato della pagina di avvio: caricamento (con messaggio) o errore del motore (con azioni).
 @MainActor
-final class EngineStatusModel: ObservableObject {
+@Observable
+final class EngineStatusModel {
     enum State: Equatable { case loading(String), failed(String) }
-    @Published var state: State = .loading(L("Avvio del consiglio…"))
-    var onRetry: (() -> Void)?
-    var onShowLog: (() -> Void)?
+    var state: State = .loading(L("Avvio del consiglio…"))
+    @ObservationIgnored var onRetry: (() -> Void)?
+    @ObservationIgnored var onShowLog: (() -> Void)?
 }
 
 /// Pagina mostrata al posto del contenuto finché il motore non risponde: spinner nativo e testo
 /// nella scala tipografica del marchio; se il motore non parte, spiega cosa è successo e offre le azioni.
 struct EngineStatusView: View {
-    @ObservedObject var model: EngineStatusModel
+    var model: EngineStatusModel
 
     var body: some View {
         VStack(spacing: 14) {
