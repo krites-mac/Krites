@@ -2,7 +2,6 @@
 // Informazioni) e a destra la pagina scelta, con sezioni e righe etichetta / controllo.
 
 import AppKit
-import Combine
 import SwiftUI
 
 // MARK: - Guide dei provider
@@ -284,18 +283,19 @@ enum TestState: Equatable {
 struct CouncilModel { let label: String; let model: String; let fallback: [String] }
 
 @MainActor
-final class SettingsModel: ObservableObject {
-    @Published var keys: [String: String] = [:]     // per provider id
+@Observable
+final class SettingsModel {
+    var keys: [String: String] = [:]     // per provider id
     /// Valori letti all'apertura: si salvano solo le chiavi cambiate, così una voce che non si è
     /// potuta leggere (campo vuoto) non viene cancellata da un salvataggio.
-    private var loadedKeys: [String: String] = [:]
-    @Published var tests: [String: TestState] = [:]
-    @Published var dirty = false
+    @ObservationIgnored private var loadedKeys: [String: String] = [:]
+    var tests: [String: TestState] = [:]
+    var dirty = false
     /// Salvataggio in corso (il Portachiavi può aspettare la password fino a 120 s): l'interfaccia resta libera.
-    @Published var saving = false
+    var saving = false
     /// Chiavi modificate dall'utente dopo l'ultimo reload(): una lettura lenta non le sovrascrive.
-    private var touched: Set<String> = []
-    private var reloadGeneration = 0
+    @ObservationIgnored private var touched: Set<String> = []
+    @ObservationIgnored private var reloadGeneration = 0
     /// Sessione effimera senza cache su disco per le prove verso i provider.
     private static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -304,12 +304,12 @@ final class SettingsModel: ObservableObject {
         return URLSession(configuration: c)
     }()
     let providers: [String: ProviderConfig]
-    var councilModels: [String: [CouncilModel]] = [:]   // per provider id
-    var onSaved: (() -> Void)?
+    @ObservationIgnored var councilModels: [String: [CouncilModel]] = [:]   // per provider id
+    @ObservationIgnored var onSaved: (() -> Void)?
 
     /// Collegamento a OpenRouter col browser (senza incollare la chiave): salva da solo, come "Salva e attiva".
     let openRouter = OpenRouterConnect()
-    @Published var connectSaveError: String?
+    var connectSaveError: String?
 
     func connectOpenRouter() {
         connectSaveError = nil
@@ -370,8 +370,8 @@ final class SettingsModel: ObservableObject {
     }
 
     /// Vero quando i valori del Portachiavi dell'ultima `reload()` sono arrivati.
-    private(set) var keysLoaded = false
-    private var loadedWaiters: [() -> Void] = []
+    @ObservationIgnored private(set) var keysLoaded = false
+    @ObservationIgnored private var loadedWaiters: [() -> Void] = []
     /// Esegue `f` quando le chiavi sono lette (subito se lo sono già): `configuredCount` prima non vale.
     func whenLoaded(_ f: @escaping () -> Void) {
         if keysLoaded { f() } else { loadedWaiters.append(f) }
@@ -510,14 +510,15 @@ final class SettingsModel: ObservableObject {
 /// laterale e i loro `@State` ripartirebbero da capo. Vive quanto la finestra; si azzera solo
 /// quando le Impostazioni si riaprono (insieme al ricaricamento dei dati).
 @MainActor
-final class SettingsPageState: ObservableObject {
-    @Published var shownKeys: Set<String> = []        // provider con la chiave in chiaro
-    @Published var guideOpen: [String: Bool] = [:]    // provider → passi aperti (nil = predefinito)
-    @Published var loginError: String?                // pagina Generale
-    @Published var keysError: String?                 // pagina Chiavi API
-    @Published var modelsError: String?               // pagina Modelli
-    @Published var modelsSaving = false
-    @Published var modelsExpanded: Set<String> = []
+@Observable
+final class SettingsPageState {
+    var shownKeys: Set<String> = []        // provider con la chiave in chiaro
+    var guideOpen: [String: Bool] = [:]    // provider → passi aperti (nil = predefinito)
+    var loginError: String?                // pagina Generale
+    var keysError: String?                 // pagina Chiavi API
+    var modelsError: String?               // pagina Modelli
+    var modelsSaving = false
+    var modelsExpanded: Set<String> = []
 
     func reset() {
         shownKeys = []
@@ -712,7 +713,7 @@ struct GeneralPage: View {
     @State private var appearance = AppAppearance.current
     @State private var language = AppLanguage.current
     @State private var openAtLogin = LoginItem.enabled || LoginItem.needsApproval
-    @ObservedObject var ui: SettingsPageState
+    var ui: SettingsPageState
     @State private var menuBar = MenuBarPreference.enabled
     @AppStorage(UpdateCheck.enabledKey) private var updates = true
 
@@ -826,8 +827,8 @@ struct ProviderKeyRow: View {
     let guide: ProviderGuide
     /// Aperta finché l'utente non sceglie (la prima chiave consigliata che manca, per partire subito).
     let openByDefault: Bool
-    @ObservedObject var model: SettingsModel
-    @ObservedObject var ui: SettingsPageState
+    var model: SettingsModel
+    var ui: SettingsPageState
 
     private var expanded: Bool { ui.guideOpen[guide.id] ?? openByDefault }
     private var showKey: Bool { ui.shownKeys.contains(guide.id) }
@@ -989,8 +990,8 @@ private struct KeyStep<Content: View>: View {
 }
 
 struct SettingsView: View {
-    @ObservedObject var model: SettingsModel
-    @ObservedObject var ui: SettingsPageState
+    var model: SettingsModel
+    var ui: SettingsPageState
     var close: () -> Void
 
     private var available: [ProviderGuide] { providerGuides.filter { model.providers[$0.id] != nil } }
@@ -1141,11 +1142,17 @@ private let settingsGroups: [(title: String, tabs: [SettingsTab])] = [
 
 /// Pagina scelta; ricorda l'ultima aperta.
 @MainActor
-final class SettingsNav: ObservableObject {
+@Observable
+final class SettingsNav {
     static let lastTabKey = "SettingsLastTab"
-    @Published var tab: SettingsTab {
-        didSet { UserDefaults.standard.set(tab.rawValue, forKey: Self.lastTabKey) }
+    var tab: SettingsTab {
+        didSet {
+            UserDefaults.standard.set(tab.rawValue, forKey: Self.lastTabKey)
+            onTabChange?(tab)
+        }
     }
+    /// Per chi non è una vista SwiftUI (il titolo della finestra): avvisato a ogni cambio di pagina.
+    @ObservationIgnored var onTabChange: ((SettingsTab) -> Void)?
 
     init() {
         tab = SettingsTab(rawValue: UserDefaults.standard.integer(forKey: Self.lastTabKey)) ?? .keys
@@ -1164,7 +1171,7 @@ private struct OpaqueWhenReducedTransparency: ViewModifier {
 }
 
 struct SettingsSidebar: View {
-    @ObservedObject var nav: SettingsNav
+    var nav: SettingsNav
     /// Scheda sotto il puntatore: letta solo dai fondi delle righe (vedi `SidebarHover`).
     @State private var hover = SidebarHover<SettingsTab>()
 
@@ -1216,7 +1223,7 @@ struct PendingSelectionFlag: Decodable, Equatable {
 
 /// Nota sopra la scheda Modelli: le modifiche salvate valgono dal riavvio del motore, che l'app ha rimandato.
 private struct PendingSelectionNote: View {
-    @ObservedObject var model: ModelsModel
+    var model: ModelsModel
     @State private var pending = false
 
     var body: some View {
@@ -1256,7 +1263,7 @@ private struct PendingSelectionNote: View {
 }
 
 struct SettingsDetail: View {
-    @ObservedObject var nav: SettingsNav
+    var nav: SettingsNav
     let keys: SettingsModel
     let models: ModelsModel
     let ui: SettingsPageState
@@ -1290,7 +1297,6 @@ private let settingsSidebarWidth: CGFloat = 200
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
-    private var titleObserver: AnyCancellable?
     private let nav = SettingsNav()
     private let ui = SettingsPageState()
     let model = SettingsModel()
@@ -1331,7 +1337,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
                          backing: .buffered, defer: false)
         // Come Impostazioni di Sistema: il titolo della finestra è il pannello aperto (anche nel menu Finestra).
         w.title = nav.tab.title
-        titleObserver = nav.$tab.sink { [weak w] t in w?.title = t.title }
+        nav.onTabChange = { [weak w] t in w?.title = t.title }
         w.delegate = self
         // Sfondo di marchio sotto tutta la finestra, come nella finestra principale.
         let root = NSViewController()

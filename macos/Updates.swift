@@ -714,18 +714,19 @@ private final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked
 
 /// Stato dell'aggiornamento mostrato nella barra laterale (unico per l'app).
 @MainActor
-final class UpdateProgress: ObservableObject {
+@Observable
+final class UpdateProgress {
     static let shared = UpdateProgress()
 
     enum Phase: Equatable { case idle, available(String), downloading(String), ready(String), waiting(String) }
 
-    @Published var phase = Phase.idle
-    @Published var status = L("Download…")
+    @ObservationIgnored @ObservablePublished var phase = Phase.idle
+    var status = L("Download…")
     /// nil = avanzamento indeterminato (verifica).
-    @Published var fraction: Double? = 0
-    var onCancel: () -> Void = {}
-    var onRestart: () -> Void = {}
-    var onDownload: () -> Void = {}
+    var fraction: Double? = 0
+    @ObservationIgnored var onCancel: () -> Void = {}
+    @ObservationIgnored var onRestart: () -> Void = {}
+    @ObservationIgnored var onDownload: () -> Void = {}
 
     /// Versione nuova trovata dal controllo automatico: si annuncia nella barra laterale, senza finestre;
     /// `open` (clic su "Aggiorna a x") apre la finestra delle novità.
@@ -746,7 +747,7 @@ final class UpdateProgress: ObservableObject {
 /// apre la finestra delle novità, e ✕), download (etichetta, percentuale, barra determinata e ✕), pronto ("Riavvia
 /// per aggiornare"), in attesa ("Si installa al termine"). Niente quando non c'è nulla da mostrare.
 struct UpdateBar: View {
-    @ObservedObject var model: UpdateProgress
+    var model: UpdateProgress
 
     private func close(_ help: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: "xmark.circle.fill") }

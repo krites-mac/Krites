@@ -3,7 +3,7 @@
 import SwiftUI
 
 struct DebateHeader: View {
-    @ObservedObject var store: CouncilStore
+    var store: CouncilStore
     let debate: DebateState
     /// Domanda lunga mostrata per intero (stato della vista del dibattito: la riga pigra può essere ricreata).
     @Binding var questionExpanded: Bool

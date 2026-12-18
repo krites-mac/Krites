@@ -55,27 +55,28 @@ enum ClaudeDetector {
 // MARK: - Stato del foglio
 
 @MainActor
-final class Onboarding: ObservableObject {
+@Observable
+final class Onboarding {
     enum Step: Int, CaseIterable { case claude, keys, question }
 
-    @Published var step: Step = .claude
-    @Published var claude: ClaudeStatus = .checking
-    @Published var saveError: String?
+    var step: Step = .claude
+    var claude: ClaudeStatus = .checking
+    var saveError: String?
     /// Modello delle chiavi a parte (stessa prova e stesso salvataggio delle Impostazioni): quello che si
     /// scrive qui non diventa una modifica non salvata della finestra Impostazioni.
     let keys: SettingsModel
-    var openKeySettings: () -> Void = {}
-    var fillExample: (String) -> Void = { _ in }
-    private var sheet: NSWindow?
-    private var checkGeneration = 0
+    @ObservationIgnored var openKeySettings: () -> Void = {}
+    @ObservationIgnored var fillExample: (String) -> Void = { _ in }
+    @ObservationIgnored private var sheet: NSWindow?
+    @ObservationIgnored private var checkGeneration = 0
     /// Un controllo di Claude è in corso (evita processi sovrapposti ai ritorni in primo piano).
-    private var claudeCheckRunning = false
+    @ObservationIgnored private var claudeCheckRunning = false
     /// Ricontrollo di Claude quando l'app torna in primo piano mentre il foglio è aperto.
-    private var activeObserver: NSObjectProtocol?
+    @ObservationIgnored private var activeObserver: NSObjectProtocol?
     /// La prima apertura usa la lettura delle chiavi fatta da `init` di SettingsModel (Portachiavi: 0,2–1 s).
-    private var presentedOnce = false
+    @ObservationIgnored private var presentedOnce = false
     /// In attesa che si chiuda un altro foglio della finestra principale.
-    private var sheetWaiter: NSObjectProtocol?
+    @ObservationIgnored private var sheetWaiter: NSObjectProtocol?
 
     /// Gemini consigliata (una voce), Groq seconda chiave gratuita (GPT-OSS e Qwen): senza Claude una
     /// chiave sola di Gemini non basta per un consiglio, che vuole almeno due voci.
@@ -217,13 +218,9 @@ final class Onboarding: ObservableObject {
 // MARK: - Interfaccia
 
 struct OnboardingView: View {
-    @ObservedObject var model: Onboarding
-    @ObservedObject private var keys: SettingsModel
-
-    init(model: Onboarding) {
-        self.model = model
-        self.keys = model.keys
-    }
+    var model: Onboarding
+    /// Con Observation la vista segue anche le chiavi lette da qui (prima serviva un secondo `@ObservedObject`).
+    private var keys: SettingsModel { model.keys }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -426,7 +423,7 @@ struct OnboardingView: View {
 /// Una chiave del passo 2: nome con le condizioni, sito del provider, campo con etichetta visibile e Prova.
 private struct OnboardingKeyRow: View {
     let guide: ProviderGuide
-    @ObservedObject var keys: SettingsModel
+    var keys: SettingsModel
     let recommended: Bool
 
     private var test: TestState { keys.tests[guide.id] ?? .idle }

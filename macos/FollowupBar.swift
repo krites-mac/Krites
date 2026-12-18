@@ -43,7 +43,7 @@ struct TurnQuestion: View {
 // MARK: - Campo della domanda di seguito (fisso in fondo alla discussione)
 
 struct FollowupBar: View {
-    @ObservedObject var store: CouncilStore
+    @Bindable var store: CouncilStore
     let debate: DebateState
     @FocusState private var focused: Bool
     @State private var dropTargeted = false

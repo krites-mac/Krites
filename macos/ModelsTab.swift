@@ -91,24 +91,25 @@ private func familyKey(_ item: CatalogItem) -> String { item.family ?? item.id }
 // MARK: - Modello
 
 @MainActor
-final class ModelsModel: ObservableObject {
-    @Published var providers: [ProviderInfo] = []
-    @Published var provider = ""
-    @Published var catalogs: [String: [CatalogItem]] = [:]
-    @Published var catalogError: String?
-    @Published var loadingCatalog = false
-    @Published var selection = SelectionDTO(auto: true, models: [])
-    @Published var health: [String: HealthDTO] = [:]
-    @Published var checking = false
-    @Published var probes: [String: ProbeDTO] = [:]
-    @Published var probing: Set<String> = []
-    @Published var onlyFree = true
-    @Published var search = ""
-    @Published var dirty = false
-    @Published var engineError: String?
+@Observable
+final class ModelsModel {
+    var providers: [ProviderInfo] = []
+    var provider = ""
+    var catalogs: [String: [CatalogItem]] = [:]
+    var catalogError: String?
+    var loadingCatalog = false
+    var selection = SelectionDTO(auto: true, models: [])
+    var health: [String: HealthDTO] = [:]
+    var checking = false
+    var probes: [String: ProbeDTO] = [:]
+    var probing: Set<String> = []
+    var onlyFree = true
+    var search = ""
+    var dirty = false
+    var engineError: String?
 
     let port: () -> Int
-    var onSaved: (() -> Void)?
+    @ObservationIgnored var onSaved: (() -> Void)?
 
     init(port: @escaping () -> Int) { self.port = port }
 
@@ -484,8 +485,8 @@ struct BrandSearchField: View {
 }
 
 struct ModelsTab: View {
-    @ObservedObject var model: ModelsModel
-    @ObservedObject var ui: SettingsPageState
+    @Bindable var model: ModelsModel
+    var ui: SettingsPageState
     var close: () -> Void
 
     var body: some View {

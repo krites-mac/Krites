@@ -24,43 +24,44 @@ struct DebateSummary: Decodable, Identifiable, Equatable {
 }
 
 @MainActor
-final class SidebarModel: ObservableObject {
-    @Published var items: [DebateSummary] = []
-    @Published var query = ""
-    @Published var selected: Int? { didSet { if multi != (selected.map { [$0] } ?? []) { multi = selected.map { [$0] } ?? [] } } }
+@Observable
+final class SidebarModel {
+    var items: [DebateSummary] = []
+    var query = ""
+    var selected: Int? { didSet { if multi != (selected.map { [$0] } ?? []) { multi = selected.map { [$0] } ?? [] } } }
     /// Selezione della lista (⌘-clic e ⇧-clic): `selected` è la discussione aperta, `multi` tutte le righe evidenziate.
-    @Published var multi: Set<Int> = []
-    @Published var pendingDeleteMany: [DebateSummary] = []
+    var multi: Set<Int> = []
+    var pendingDeleteMany: [DebateSummary] = []
     /// Discussione per cui è aperta la conferma di eliminazione.
-    @Published var pendingDelete: DebateSummary?
+    var pendingDelete: DebateSummary?
     /// Discussione con il titolo in modifica (campo in linea nella riga, come nel Finder).
-    @Published var renaming: Int?
+    var renaming: Int?
     /// Testo attuale del campo aperto (non pubblicato: cambia a ogni tasto). Serve a confermare la modifica
     /// in corso quando si avvia una rinomina su un'altra riga, come nel Finder.
-    var renameDraft = ""
+    @ObservationIgnored var renameDraft = ""
     /// Rinomina chiesta (menu File) per una discussione non ancora nella lista: si apre appena la riga compare
     /// dopo il ricaricamento, altrimenti un beep. Mai un comando che non fa nulla in silenzio.
-    private var pendingRename: Int?
+    @ObservationIgnored private var pendingRename: Int?
     /// Errore dell'ultima rinomina (il titolo vecchio è già stato rimesso).
-    @Published var renameError: String?
+    var renameError: String?
     /// true dopo il primo caricamento riuscito: prima non si mostra lo stato vuoto.
-    @Published var loaded = false
+    var loaded = false
 
     let port: () -> Int
-    var onOpen: ((Int) -> Void)?
-    var onDeleted: ((Int) -> Void)?
-    var onExport: ((Int) -> Void)?
+    @ObservationIgnored var onOpen: ((Int) -> Void)?
+    @ObservationIgnored var onDeleted: ((Int) -> Void)?
+    @ObservationIgnored var onExport: ((Int) -> Void)?
     /// Titolo salvato dal motore dopo una rinomina riuscita.
-    var onRenamed: ((Int, String) -> Void)?
-    var onNew: (() -> Void)?
-    var onSettings: (() -> Void)?
+    @ObservationIgnored var onRenamed: ((Int, String) -> Void)?
+    @ObservationIgnored var onNew: (() -> Void)?
+    @ObservationIgnored var onSettings: (() -> Void)?
     /// Lista appena caricata: l'app segue le discussioni in corso che non ha avviato lei (API, altra finestra).
-    var onLoaded: (([DebateSummary]) -> Void)?
+    @ObservationIgnored var onLoaded: (([DebateSummary]) -> Void)?
     /// Ricerca aperta nella barra laterale (riga "Cerca" diventata campo).
-    @Published var searching = false
+    var searching = false
     /// Cresce a ogni richiesta di fuoco (⌘F o clic su "Cerca").
-    @Published var searchFocusRequest = 0
-    private var searchTask: Task<Void, Never>?
+    var searchFocusRequest = 0
+    @ObservationIgnored private var searchTask: Task<Void, Never>?
 
     init(port: @escaping () -> Int) { self.port = port }
 
@@ -241,7 +242,7 @@ final class SidebarModel: ObservableObject {
 }
 
 struct SidebarView: View {
-    @ObservedObject var model: SidebarModel
+    var model: SidebarModel
     /// Riga sotto il puntatore: fondo grigio arrotondato come in Claude. Sta in un oggetto osservabile
     /// letto solo dai fondi delle righe: con uno `@State` qui ogni movimento del puntatore ricalcolava
     /// tutta la lista (e il `SystemHighlightRemover` di ogni riga), e l'hover arrivava in ritardo.
@@ -442,7 +443,7 @@ struct SidebarSectionHeader: View {
 /// Riga "Cerca": al clic (o con ⌘F) diventa il campo di ricerca, che filtra mentre si scrive.
 /// Esc svuota il campo e, se è già vuoto, chiude la ricerca; si chiude anche perdendo il fuoco a campo vuoto.
 struct SidebarSearchRow: View {
-    @ObservedObject var model: SidebarModel
+    @Bindable var model: SidebarModel
     @FocusState private var focused: Bool
     @Environment(\.sidebarRowSize) private var rowSize
 

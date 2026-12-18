@@ -7,7 +7,7 @@ import SwiftUI
 // MARK: - Radice
 
 struct ContentRoot: View {
-    @ObservedObject var store: CouncilStore
+    var store: CouncilStore
     var openSettings: () -> Void
     var openModels: () -> Void
     var saveFile: (_ filename: String, _ text: String) -> Void
@@ -111,7 +111,7 @@ struct HoverIconStyle: ButtonStyle {
 // MARK: - Dibattito
 
 struct DebateView: View {
-    @ObservedObject var store: CouncilStore
+    var store: CouncilStore
     let debate: DebateState
     var saveFile: (_ filename: String, _ text: String) -> Void
 
