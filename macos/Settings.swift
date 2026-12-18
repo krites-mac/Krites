@@ -288,7 +288,8 @@ final class SettingsModel {
     var keys: [String: String] = [:]     // per provider id
     /// Valori letti all'apertura: si salvano solo le chiavi cambiate, così una voce che non si è
     /// potuta leggere (campo vuoto) non viene cancellata da un salvataggio.
-    @ObservationIgnored private var loadedKeys: [String: String] = [:]
+    /// Tracciata: `isChanged` la legge e la pagina Chiavi ne mostra l'esito ("Da salvare").
+    private var loadedKeys: [String: String] = [:]
     var tests: [String: TestState] = [:]
     var dirty = false
     /// Salvataggio in corso (il Portachiavi può aspettare la password fino a 120 s): l'interfaccia resta libera.
