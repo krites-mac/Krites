@@ -37,7 +37,7 @@ for a in "${ARCHS[@]}"; do
   MATH_SOURCES=("$ROOT"/macos/vendor/SwiftMath/MathRender/**/*.swift)
   xcrun swiftc -O -j"$JOBS" -target "$a-apple-macos26.0" -module-name SwiftMath -parse-as-library -emit-library -static \
     -emit-module -emit-module-path "$TMP/$a/SwiftMath.swiftmodule" "${MATH_SOURCES[@]}" -o "$TMP/$a/libSwiftMath.a"
-  xcrun swiftc -O -j"$JOBS" -strict-concurrency=complete -target "$a-apple-macos26.0" "${SOURCES[@]}" -I "$TMP/$a" -L "$TMP/$a" -lSwiftMath \
+  xcrun swiftc -O -j"$JOBS" -swift-version 6 -strict-concurrency=complete -target "$a-apple-macos26.0" "${SOURCES[@]}" -I "$TMP/$a" -L "$TMP/$a" -lSwiftMath \
     -o "$TMP/Krites-$a" -framework AppKit
   SLICES+=("$TMP/Krites-$a")
 done

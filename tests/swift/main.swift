@@ -6,7 +6,8 @@ import Foundation
 var total = 0
 var failures: [String] = []
 
-func check<T: Equatable>(_ got: T, _ want: T, _ name: String, line: Int = #line) {
+// Swift 6: il codice di primo livello è sul main actor, come i contatori; anche `check`.
+@MainActor func check<T: Equatable>(_ got: T, _ want: T, _ name: String, line: Int = #line) {
     total += 1
     if got != want { failures.append("riga \(line) – \(name)\n    atteso:  \(want)\n    ottenuto: \(got)") }
 }
