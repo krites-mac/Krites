@@ -16,6 +16,8 @@ export type ErrorCode =
   | "empty"            // risposta vuota
   | "claude_unavailable" // Claude CLI non avviabile
   | "claude_credits"   // Claude chiede un credito o un piano separato per l'uso programmatico (`claude -p`)
+  | "cli_unavailable"  // CLI in abbonamento (Codex, Copilot) non installata o non avviabile
+  | "cli_auth"         // CLI in abbonamento senza accesso fatto (`codex login`, `copilot login`)
   | "provider_error"   // altro errore HTTP del provider
   | "no_answer"        // nessun modello ha risposto
   | "no_verdict"       // nessun giudice ha prodotto il verdetto
@@ -24,7 +26,7 @@ export type ErrorCode =
 
 const CODES = new Set<string>([
   "rate_limited", "quota_exhausted", "invalid_key", "missing_key", "network", "model_retired", "timeout",
-  "interrupted", "too_long", "empty", "claude_unavailable", "claude_credits", "provider_error", "no_answer", "no_verdict", "cancelled", "unknown",
+  "interrupted", "too_long", "empty", "claude_unavailable", "claude_credits", "cli_unavailable", "cli_auth", "provider_error", "no_answer", "no_verdict", "cancelled", "unknown",
 ]);
 
 /** Errore con un codice già deciso da chi l'ha creato (vince sulla classificazione dal testo). */
@@ -64,12 +66,17 @@ export function isClaudeCreditsMessage(m: string): boolean {
   return /\bplans?\b|purchas|\bbuy\b|upgrade|subscri|billing|add (funds|credits)|top.?up/i.test(m);
 }
 
+/** CLI in abbonamento senza accesso: messaggi noti di Codex ("Not logged in. Run `codex login`") e Copilot. */
+export const CLI_NOT_LOGGED_IN = /not logged in|not authenticated|unauthenticated|no authentication|please (log|sign) in|\blogin required|run `?(codex|copilot) login|\b401\b|unauthori[sz]ed/i;
+
 export function errorCode(e: unknown): ErrorCode {
   const c = (e as { code?: unknown })?.code;
   if (typeof c === "string" && CODES.has(c)) return c as ErrorCode;
   const m = typeof e === "string" ? e : String((e as Error)?.message ?? e ?? "");
   if (/annullat/i.test(m)) return "cancelled";
   if (/chiave \S+ mancante/i.test(m)) return "missing_key";
+  // Solo sui messaggi delle CLI in abbonamento ("Codex: …", "Copilot: …"), se il codice si è perso per strada.
+  if (/^(Codex|Copilot)\b/.test(m) && CLI_NOT_LOGGED_IN.test(m)) return "cli_auth";
   if (/HTTP 40[13]\b|api key not valid|invalid api key|incorrect api key|invalid_api_key|unauthori[sz]ed|authentication|permission denied/i.test(m)) return "invalid_key";
   if (/HTTP 413\b|request too large|reduce your message size|context length|maximum context|context window|prompt is too long|too many tokens/i.test(m)) return "too_long";
   // Solo sui messaggi della Claude CLI ("Claude: …", "Claude (exit 1): …"), se il codice si è perso per strada.
@@ -84,6 +91,7 @@ export function errorCode(e: unknown): ErrorCode {
   if (/fetch failed|ECONNREFUSED|ENOTFOUND|ECONNRESET|EAI_AGAIN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|socket hang up|non raggiungibile/i.test(m)) return "network";
   if (/risposta vuota|verdetto vuoto/i.test(m)) return "empty";
   if (/claude non avviabile/i.test(m)) return "claude_unavailable";
+  if (/^(Codex|Copilot)\b.*non avviabile/i.test(m)) return "cli_unavailable";
   if (/nessun modello ha risposto/i.test(m)) return "no_answer";
   if (/nessun giudice/i.test(m)) return "no_verdict";
   if (/HTTP \d{3}\b/.test(m)) return "provider_error";

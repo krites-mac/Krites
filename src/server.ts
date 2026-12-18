@@ -7,12 +7,12 @@ import { runDebate, runQuickAnswer, withJudgeUsed, type DebateEvent, type Rounds
 import { buildConversation, discussionRoles } from "./debate/followup.ts";
 import type { Attachment } from "./debate/prompts.ts";
 import { findResearcher } from "./debate/research.ts";
-import { listCatalog, probe } from "./catalog.ts";
+import { cliCatalog, listCatalog, probe } from "./catalog.ts";
 import { getHealth, runHealthCheck, isChecking } from "./health.ts";
 import { engineToken } from "./bootstrap.ts";
 import { redact, redactProcessOutput } from "./redact.ts";
 import { errorCode } from "./errors.ts";
-import { killClaudeChildren } from "./adapters/claude-cli.ts";
+import { killCliChildren } from "./adapters/cli-base.ts";
 
 redactProcessOutput();
 
@@ -314,6 +314,8 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       models: config.models.map((m) => ({
         id: m.id, label: m.label, default: !!m.default, available: isAvailable(m),
         provider: m.provider ?? "abbonamento", model: m.model, health: getHealth(m.id), avgMs: medians.get(m.id) ?? null,
+        // `kind` (additivo): "openai" o la CLI in abbonamento ("claude-cli", "codex-cli", "copilot-cli").
+        kind: m.kind,
       })),
       // Tempi tipici (mediana degli ultimi 20 riusciti): null se non ci sono dati.
       judgeAvgMs: medians.get(JUDGE_KEY) ?? null,
@@ -324,6 +326,11 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
 
   // ---- Impostazioni: provider, catalogo, prova, selezione ----
   const isJsonPost = () => String(req.headers["content-type"]).startsWith("application/json");
+
+  // CLI in abbonamento (additivo): quali sono installate, per proporre le voci Codex e Copilot.
+  if (req.method === "GET" && path === "/api/cli") {
+    return json(res, 200, { clis: cliCatalog() });
+  }
 
   if (req.method === "GET" && path === "/api/providers") {
     return json(res, 200, Object.entries(config.providers).map(([id, p]) => ({
@@ -545,7 +552,7 @@ createServer((req, res) => {
 /** Chiusura ordinata: ferma i dibattiti e i processi `claude` ancora in corso, poi esce. */
 function shutdown() {
   for (const r of running.values()) r.controller.abort();
-  killClaudeChildren();
+  killCliChildren();
   process.exit(0);
 }
 process.on("SIGTERM", shutdown);
