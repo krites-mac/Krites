@@ -144,18 +144,19 @@ final class OpenRouterCallbackServer: @unchecked Sendable {
 // MARK: Flusso
 
 @MainActor
-final class OpenRouterConnect: ObservableObject {
+@Observable
+final class OpenRouterConnect {
     enum Failure: Equatable { case timeout, denied, exchange(Int), network, listener }
     enum State: Equatable { case idle, waiting, failed(Failure) }
 
-    @Published private(set) var state: State = .idle
+    private(set) var state: State = .idle
 
     private let authBase: URL
     private let exchange: (_ code: String, _ verifier: String) async throws -> String
     private let timeout: TimeInterval
-    private var task: Task<Void, Never>?
-    private var server: OpenRouterCallbackServer?
-    private var attempt = 0
+    @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var server: OpenRouterCallbackServer?
+    @ObservationIgnored private var attempt = 0
 
     init(authBase: URL = URL(string: "https://openrouter.ai/auth")!,
          exchange: ((_ code: String, _ verifier: String) async throws -> String)? = nil,

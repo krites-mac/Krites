@@ -179,7 +179,7 @@ extension View {
 
 struct ComposerView: View {
     @Environment(\.colorScheme) private var colorScheme
-    @ObservedObject var store: CouncilStore
+    @Bindable var store: CouncilStore
     var openSettings: () -> Void
     var openModels: () -> Void
     @FocusState private var focused: Bool

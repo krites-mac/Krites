@@ -5,13 +5,9 @@ import AppKit
 import SwiftUI
 
 struct OpenRouterConnectView: View {
-    @ObservedObject var model: SettingsModel
-    @ObservedObject private var connect: OpenRouterConnect
-
-    init(model: SettingsModel) {
-        self.model = model
-        self.connect = model.openRouter
-    }
+    var model: SettingsModel
+    /// Con Observation la vista segue anche lo stato del collegamento letto da qui (prima serviva un secondo `@ObservedObject`).
+    private var connect: OpenRouterConnect { model.openRouter }
 
     private var hasKey: Bool { model.hasKey("openrouter") }
 

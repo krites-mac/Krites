@@ -41,39 +41,40 @@ enum DraftTarget { case composer, followup }
 // MARK: - Store
 
 @MainActor
-final class CouncilStore: ObservableObject {
+@Observable
+final class CouncilStore {
     // Opzioni del consiglio
-    @Published var voices: [VoiceInfo] = []
+    var voices: [VoiceInfo] = []
     // Ogni preferenza si salva da sola, e solo per scelta dell'utente (non durante `syncing`).
-    @Published var selected: Set<String> = [] { didSet { persistSelected() } }
-    @Published var rounds = 3 { didSet { persist(rounds, "council.rounds") } }
-    @Published var judge = "claude" { didSet { persist(judge, "council.judge") } }
-    @Published var claudeModel = "sonnet" { didSet { persist(claudeModel, "council.claudeModel") } }
-    @Published var webSearch = false { didSet { persist(webSearch, "council.webSearch") } }
+    var selected: Set<String> = [] { didSet { persistSelected() } }
+    var rounds = 3 { didSet { persist(rounds, "council.rounds") } }
+    var judge = "claude" { didSet { persist(judge, "council.judge") } }
+    var claudeModel = "sonnet" { didSet { persist(claudeModel, "council.claudeModel") } }
+    var webSearch = false { didSet { persist(webSearch, "council.webSearch") } }
     /// Ricerca sul web possibile (`GET /api/models` → `webSearch`) e chi la farebbe.
-    @Published var webSearchAvailable = false
-    @Published var webSearchVia: String?
+    var webSearchAvailable = false
+    var webSearchVia: String?
     /// Chi cercherebbe quando Claude non è né voce né giudice (`viaWithoutClaude`); nil = nessuno.
-    @Published var webSearchViaWithoutClaude: String?
+    var webSearchViaWithoutClaude: String?
     /// Tempo tipico del verdetto (ms, `GET /api/models` → `judgeAvgMs`); nil senza dati.
-    @Published var judgeAvgMs: Double?
+    var judgeAvgMs: Double?
     /// true mentre si allineano le scelte ai modelli disponibili: un modello che all'avvio
     /// non risponde ancora sparisce dalla scelta mostrata, ma non da quella salvata.
-    private var syncing = false
+    @ObservationIgnored private var syncing = false
     /// Voci predefinite del motore: la scelta iniziale quando l'utente non ne ha ancora salvata una.
-    private var defaultIds: [String] = []
-    @Published var claudeModels = ["sonnet", "opus", "haiku"]
-    @Published var lockedCount = 0          // voci configurate ma senza chiave API
-    @Published var checking = false
-    @Published var question = ""
-    @Published var startError: String?
-    @Published var starting = false
+    @ObservationIgnored private var defaultIds: [String] = []
+    var claudeModels = ["sonnet", "opus", "haiku"]
+    var lockedCount = 0          // voci configurate ma senza chiave API
+    var checking = false
+    var question = ""
+    var startError: String?
+    var starting = false
     /// File allegati alla prossima domanda e ultimo avviso sugli allegati (limite, file non supportato).
-    @Published var attachments: [AttachmentItem] = []
-    @Published var attachmentNotice: String?
+    var attachments: [AttachmentItem] = []
+    var attachmentNotice: String?
 
     // Domanda di seguito: campo fisso in fondo alla discussione (stile chat di Claude).
-    @Published var followup = "" {
+    var followup = "" {
         // L'avviso sulla domanda preparata non serve più a campo svuotato (inviato o cancellato).
         didSet {
             if followup.isEmpty, followupNotice != nil, followupNotice == verificationNotice { followupNotice = nil }
@@ -83,18 +84,18 @@ final class CouncilStore: ObservableObject {
             }
         }
     }
-    private var verificationNotice: String?
-    @Published var followupAttachments: [AttachmentItem] = []
-    @Published var followupNotice: String?
-    @Published var followupError: String?
+    @ObservationIgnored private var verificationNotice: String?
+    var followupAttachments: [AttachmentItem] = []
+    var followupNotice: String?
+    var followupError: String?
     /// Cresce quando un'azione prepara la domanda di seguito: il campo in fondo deve prendere il fuoco.
-    @Published var followupFocusRequest = 0
-    @Published var sendingFollowup = false
+    var followupFocusRequest = 0
+    var sendingFollowup = false
     /// "quick" (risposta rapida di un modello) o "council" (rilancia il consiglio).
-    @Published var followupMode = "quick" { didSet { persist(followupMode, "council.followupMode") } }
+    var followupMode = "quick" { didSet { persist(followupMode, "council.followupMode") } }
     /// Chi dà la risposta rapida: "" = giudice della discussione, "claude:<modello>" o "voice:<id>".
-    @Published var responder = "" { didSet { persist(responder, "council.responder") } }
-    @Published var followupWebSearch = false {
+    var responder = "" { didSet { persist(responder, "council.responder") } }
+    var followupWebSearch = false {
         didSet {
             if applyingTemporaryWebSearch { return }
             followupWebSearchIsTemporary = false   // scelta dell'utente: vale e si salva
@@ -103,8 +104,8 @@ final class CouncilStore: ObservableObject {
     }
     /// "Verifica questi punti" accende la ricerca solo per quella domanda: l'interruttore resta acceso
     /// finché il campo non si svuota (invio o cancellazione), poi torna alla preferenza salvata.
-    private var followupWebSearchIsTemporary = false
-    private var applyingTemporaryWebSearch = false
+    @ObservationIgnored private var followupWebSearchIsTemporary = false
+    @ObservationIgnored private var applyingTemporaryWebSearch = false
     private func setTemporaryFollowupWebSearch(_ on: Bool) {
         applyingTemporaryWebSearch = true
         followupWebSearch = on
@@ -112,23 +113,23 @@ final class CouncilStore: ObservableObject {
     }
 
     // Dibattito mostrato (nil = composer)
-    @Published var current: DebateState?
-    @Published var engineReady = false
+    @ObservationIgnored @ObservablePublished var current: DebateState?
+    var engineReady = false
 
     let port: () -> Int
-    var onHistoryChanged: (() -> Void)?
-    var onCurrentChanged: ((Int?) -> Void)?
-    var onVerdictReady: ((_ question: String) -> Void)?
+    @ObservationIgnored var onHistoryChanged: (() -> Void)?
+    @ObservationIgnored var onCurrentChanged: ((Int?) -> Void)?
+    @ObservationIgnored var onVerdictReady: ((_ question: String) -> Void)?
 
     /// Round aperti/chiusi scelti dall'utente, per dibattito (restano finché l'app è aperta).
-    var expandedPhases: [Int: [String: Bool]] = [:]
+    @ObservationIgnored var expandedPhases: [Int: [String: Bool]] = [:]
 
-    private var stream: Task<Void, Never>?
+    @ObservationIgnored private var stream: Task<Void, Never>?
     /// Dibattiti in corso non più mostrati: se ne attende la fine in background.
-    private var watchers: [Int: Task<Void, Never>] = [:]
-    private var openSeq = 0
-    private var healthPoll: Task<Void, Never>?
-    private var loadedPrefs = false
+    @ObservationIgnored private var watchers: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var openSeq = 0
+    @ObservationIgnored private var healthPoll: Task<Void, Never>?
+    @ObservationIgnored private var loadedPrefs = false
     private let defaults = UserDefaults.standard
 
     /// Fasi dei round: la posizione è il numero del round (0 = risposte iniziali).
@@ -259,7 +260,7 @@ final class CouncilStore: ObservableObject {
     }
 
     /// Ruoli speciali per voce (`devil`, `checker`), salvati come le altre preferenze del composer.
-    @Published var roles: [String: String] = [:] { didSet { persist(roles, "council.roles") } }
+    var roles: [String: String] = [:] { didSet { persist(roles, "council.roles") } }
 
     func setRole(_ role: String?, for id: String) {
         if let role { roles[id] = role } else { roles.removeValue(forKey: id) }
@@ -272,7 +273,7 @@ final class CouncilStore: ObservableObject {
 
     /// Composizioni con un nome (partecipanti, ruoli, giudice, ricerca, round), in `council.presets`. Un clic dal
     /// composer le applica: si copiano nelle preferenze di sempre, che si salvano come ogni altra scelta.
-    @Published var presets: [CouncilPreset] = CouncilPreset.decode(UserDefaults.standard.data(forKey: "council.presets")) {
+    var presets: [CouncilPreset] = CouncilPreset.decode(UserDefaults.standard.data(forKey: "council.presets")) {
         didSet { if let d = CouncilPreset.encode(presets) { UserDefaults.standard.set(d, forKey: "council.presets") } }
     }
 
@@ -549,7 +550,7 @@ final class CouncilStore: ObservableObject {
 
     /// Cambia a ogni apertura o chiusura del flusso: un evento già accodato sul run loop da un flusso
     /// chiuso non deve più arrivare (la consegna non avviene dentro il task, `Task.isCancelled` lì non vale).
-    private var listenSeq = 0
+    @ObservationIgnored private var listenSeq = 0
 
     private func stopStream() {
         stream?.cancel()
@@ -590,12 +591,12 @@ final class CouncilStore: ObservableObject {
     }
 
     /// Ultimo evento ricevuto dal flusso della discussione mostrata (i ping del motore non contano).
-    private var lastEventAt = Date.now
+    @ObservationIgnored private var lastEventAt = Date.now
     /// Timer del controllo sul run loop (modi comuni), come la consegna degli eventi: `Task.sleep` sul main actor
     /// resta fermo con la coda principale. `staleSeq` scarta le risposte di un controllo fermato nel frattempo.
-    private var staleCheck: Timer?
-    private var staleSeq = 0
-    private var staleProbing = false
+    @ObservationIgnored private var staleCheck: Timer?
+    @ObservationIgnored private var staleSeq = 0
+    @ObservationIgnored private var staleProbing = false
     /// Silenzio oltre il quale si rilegge lo stato dal motore.
     static let staleAfter: TimeInterval = 15
 
@@ -684,7 +685,7 @@ final class CouncilStore: ObservableObject {
             watch(d.id, title: d.displayTitle)
         }
     }
-    private var followed: Set<Int> = []
+    @ObservationIgnored private var followed: Set<Int> = []
 
     // MARK: Streaming del testo
 
@@ -692,10 +693,10 @@ final class CouncilStore: ObservableObject {
     /// aggiornamento): come Claude, che non ridisegna a ogni pezzo ma a intervalli.
     static let deltaFlushInterval: TimeInterval = 0.08
     /// Testo accumulato per messaggio in corso ("debate|turn|phase|modelId") e ultimo evento da applicare.
-    private var streamTexts = DeltaAccumulator()
-    private var pendingDeltas: [String: (debateId: Int, event: [String: Any])] = [:]
+    @ObservationIgnored private var streamTexts = DeltaAccumulator()
+    @ObservationIgnored private var pendingDeltas: [String: (debateId: Int, event: [String: Any])] = [:]
     /// Timer sul run loop (modi comuni), non `Task.sleep`: vedi `MainRunLoop`.
-    private var flushTimer: Timer?
+    @ObservationIgnored private var flushTimer: Timer?
 
     /// Un pezzo (`delta`): si accumula subito, la vista si aggiorna al più ogni `deltaFlushInterval`.
     private func bufferDelta(_ e: [String: Any], debateId: Int) {
@@ -728,7 +729,7 @@ final class CouncilStore: ObservableObject {
     var hasRunning: Bool { current?.busy == true || !watchers.isEmpty }
 
     /// Riduttore degli eventi (puro, `DebateReducer.swift`) con i testi tradotti e i nomi delle voci note.
-    private lazy var reducer = DebateReducer(L: L, errorText: ErrorText.text(code:raw:),
+    @ObservationIgnored private lazy var reducer = DebateReducer(L: L, errorText: ErrorText.text(code:raw:),
                                              voiceLabel: { [weak self] id in self?.voices.first { $0.id == id }?.label })
 
     private func apply(_ e: [String: Any], debateId: Int, flushing: Bool = false) {
@@ -862,7 +863,7 @@ final class CouncilStore: ObservableObject {
     /// Titoli dati dall'utente in questa sessione (Rinomina): il `done` di un seguito o di "Rilancia il
     /// consiglio" porta il titolo del giudice, che non deve sostituirli nella vista. Dopo un riavvio il
     /// titolo giusto arriva dal motore (`title_custom`).
-    private var customTitles: [Int: String] = [:]
+    @ObservationIgnored private var customTitles: [Int: String] = [:]
 
     /// Discussione rinominata dalla barra laterale: aggiorna il titolo mostrato.
     func renamed(_ id: Int, title: String) {
@@ -890,7 +891,7 @@ final class CouncilStore: ObservableObject {
 
     /// Bozze del campo in fondo, per discussione: cambiando discussione non si perdono né si
     /// mandano alla discussione sbagliata.
-    private var drafts: [Int: (text: String, attachments: [AttachmentItem])] = [:]
+    @ObservationIgnored private var drafts: [Int: (text: String, attachments: [AttachmentItem])] = [:]
 
     /// Mette da parte la bozza della discussione mostrata e carica quella di `id`.
     private func switchDraft(to id: Int?) {
