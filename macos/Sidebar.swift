@@ -496,7 +496,7 @@ struct SearchPlaceholderButton: View {
         let m = SidebarMetrics(rowSize)
         return Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").frame(width: 18).accessibilityHidden(true)
+                Image(systemName: "magnifyingglass").frame(width: m.value(18)).accessibilityHidden(true)
                 Text(L("Cerca…")).foregroundStyle(Brand.secondaryText)
                 Spacer(minLength: 0)
                 Text(verbatim: "⌘F")

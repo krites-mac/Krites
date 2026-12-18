@@ -1174,25 +1174,28 @@ struct SettingsSidebar: View {
     var nav: SettingsNav
     /// Scheda sotto il puntatore: letta solo dai fondi delle righe (vedi `SidebarHover`).
     @State private var hover = SidebarHover<SettingsTab>()
+    /// Dimensione delle righe di Impostazioni di Sistema ▸ Aspetto, come la barra laterale principale.
+    @Environment(\.sidebarRowSize) private var rowSize
 
     var body: some View {
-        VStack(spacing: 0) {
+        let m = SidebarMetrics(rowSize)
+        return VStack(spacing: 0) {
             List(selection: Binding<SettingsTab?>(get: { nav.tab }, set: { if let t = $0 { nav.tab = t } })) {
                 ForEach(settingsGroups, id: \.title) { group in
                     let tabs = group.tabs
                     if !tabs.isEmpty {
                         Section {
                             ForEach(tabs) { t in
-                                // Come la barra laterale principale: 14 pt, icona del colore del testo.
-                                // Colonna dell'icona fissa da 20 pt: testi allineati; i simboli devono starci (niente person.3).
+                                // Come la barra laterale principale: 14 pt a Media, icona del colore del testo.
+                                // Colonna dell'icona di larghezza fissa (20 pt a Media): testi allineati; i simboli devono starci (niente person.3).
                                 Label {
                                     Text(t.title)
                                 } icon: {
-                                    Image(systemName: t.symbol).frame(width: 20)
+                                    Image(systemName: t.symbol).frame(width: m.value(20))
                                 }
-                                    .font(Brand.Fonts.body)
+                                    .font(m.body)
                                     .foregroundStyle(Brand.text)
-                                    .padding(.vertical, 4)
+                                    .padding(.vertical, m.value(4))
                                     .tag(t)
                                     .listItemTint(.fixed(Brand.text))
                                     .listRowBackground(SidebarRowBackground(id: t, selected: nav.tab == t, hover: hover))
