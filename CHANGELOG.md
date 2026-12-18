@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.6] - 2026-12-18
+
+### Added
+
+- Quick Question: press Option-Shift-Space in any app to open a small field, type a question and press Return to start a debate with your chosen participants. The shortcut can be changed or turned off in Settings ▸ General.
+- "Ask the Council" action in the Shortcuts app.
+- Past debates are searchable in Spotlight (title, question and verdict); choosing a result opens the debate. Deleting a debate removes it from Spotlight.
+
+### Changed
+
+- Saving or renaming a saved council with a name that is already used no longer closes the sheet or replaces silently: the sheet stays open with a message, and replacing asks for confirmation.
+- Settings sidebar rows follow the sidebar icon size chosen in System Settings.
+- Correct plural forms for answers, models, characters and roles in every interface language.
+- The app is built in Swift 6 language mode and uses the Observation framework; the engine is type-checked with TypeScript 7.
+
 ## [0.6.5] - 2026-12-11
 
 ### Added
@@ -438,6 +453,7 @@ versions.
 - Data folder `0700`, files `0600`; atomic writes for settings and health cache.
 - Claude CLI run without tools, MCP servers or user settings, and stopped on shutdown.
 
-[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/krites-mac/Krites/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/krites-mac/Krites/releases/tag/v0.6.6
 [0.6.5]: https://github.com/krites-mac/Krites/releases/tag/v0.6.5
 [0.6.4]: https://github.com/krites-mac/Krites/releases/tag/v0.6.4
