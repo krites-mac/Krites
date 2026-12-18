@@ -76,7 +76,8 @@ func formatCount(_ n: Int) -> String {
 
 /// "12.345 caratteri".
 func charsText(_ n: Int) -> String {
-    n == 1 ? L("1 carattere") : String(format: L("%@ caratteri"), formatCount(n))
+    // Il plurale lo sceglie il numero (1° argomento); il testo mostra quello formattato (2°, "12.345").
+    String.localizedStringWithFormat(L("%2$@ caratteri (%1$d)"), n, formatCount(n))
 }
 
 // MARK: - Lettura del testo

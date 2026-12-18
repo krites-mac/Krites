@@ -315,8 +315,7 @@ struct ComposerView: View {
         FlowLayout(spacing: 6, lineSpacing: 6) {
             CircleButton(label: L("Aggiungi modelli…"), symbol: "plus",
                        help: store.lockedCount > 0
-                           ? (store.lockedCount == 1 ? L("Aggiungi modelli: 1 voce richiede una chiave API")
-                              : String(format: L("Aggiungi modelli: %d voci richiedono una chiave API"), store.lockedCount))
+                           ? String.localizedStringWithFormat(L("Aggiungi modelli: %d voci richiedono una chiave API"), store.lockedCount)
                            : L("Aggiungi modelli (scheda Modelli delle Impostazioni)"),
                        size: 32, action: openModels)
             ForEach(store.voices) { v in
@@ -515,7 +514,7 @@ struct ComposerView: View {
             .fixedSize()
             .help(L("Ruoli nel round di critica: avvocato del diavolo o verificatore di fatti"))
             .accessibilityLabel(L("Ruoli"))
-            .accessibilityValue(n == 0 ? L("nessun ruolo assegnato") : n == 1 ? L("1 ruolo assegnato") : String(format: L("%d ruoli assegnati"), n))
+            .accessibilityValue(String.localizedStringWithFormat(L("%d ruoli assegnati"), n))
         }
     }
 
