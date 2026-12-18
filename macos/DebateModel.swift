@@ -151,6 +151,13 @@ struct CouncilPreset: Codable, Identifiable, Equatable {
         a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
 
+    /// Consiglio, diverso da `except`, che ha già questo nome (ripulito); nil se il nome è libero o vuoto.
+    static func named(_ raw: String, in presets: [CouncilPreset], except id: UUID? = nil) -> CouncilPreset? {
+        let name = cleanName(raw)
+        guard !name.isEmpty else { return nil }
+        return presets.first { $0.id != id && sameName($0.name, name) }
+    }
+
     /// Elenco da UserDefaults: dati illeggibili → vuoto (mai un'eccezione); voci con nome vuoto scartate.
     static func decode(_ data: Data?) -> [CouncilPreset] {
         guard let data, let list = try? JSONDecoder().decode([CouncilPreset].self, from: data) else { return [] }
