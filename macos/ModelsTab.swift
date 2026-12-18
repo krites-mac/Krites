@@ -733,7 +733,7 @@ struct ModelsTab: View {
                         .fixedSize()
                 }
             }
-            WideDisclosure(title: f.items.count == 1 ? L("Mostra il modello") : String(format: L("Mostra i %d modelli"), f.items.count),
+            WideDisclosure(title: String.localizedStringWithFormat(L("Mostra i %d modelli"), f.items.count),
                            isExpanded: Binding(
                 get: { ui.modelsExpanded.contains("\(model.provider)/\(f.id)") },
                 set: { on in

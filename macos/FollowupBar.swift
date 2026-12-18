@@ -225,7 +225,7 @@ struct FollowupBar: View {
                     }
                 }
                 Section("Tutto il consiglio") {
-                    Text(L("Rilancia il consiglio") + " · " + String(format: L("%d modelli"), store.councilModels(debate).count)
+                    Text(L("Rilancia il consiglio") + " · " + String.localizedStringWithFormat(L("%d modelli"), store.councilModels(debate).count)
                          + " · " + roundsText).tag("council")
                 }
             }

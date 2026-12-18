@@ -39,7 +39,7 @@ extension DebateView {
         let answers = debate.phases.filter { $0.id != "research" }.reduce(0) { $0 + $1.cards.filter { $0.text != nil }.count }
         let rounds = store.roundCount(debate)
         let scope = String.localizedStringWithFormat(L("Risposte iniziali e %d round"), rounds)
-        let count = answers == 1 ? L("1 risposta") : String(format: L("%d risposte"), answers)
+        let count = String.localizedStringWithFormat(L("%d risposte"), answers)
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Svolgimento")).font(Brand.Fonts.section)
@@ -160,7 +160,7 @@ extension DebateView {
             return CouncilStore.progressCount(done: arrived, total: p.cards.count, streaming: p.cards.filter(\.streaming).count)
         }
         let answered = p.cards.filter { $0.text != nil }.count
-        var parts = [answered == 1 ? L("1 risposta") : String(format: L("%d risposte"), answered)]
+        var parts = [String.localizedStringWithFormat(L("%d risposte"), answered)]
         let missing = p.cards.count - answered
         if missing > 0 { parts.append(String(format: L("%d senza risposta"), missing)) }
         if let longest = p.cards.compactMap(\.seconds).max() { parts.append(String(format: L("fino a %d s"), Int(longest.rounded()))) }

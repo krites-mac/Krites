@@ -507,7 +507,7 @@ final class CouncilStore {
     var subtitle: String {
         rounds == 0
             ? String(format: L("I modelli rispondono in parallelo, poi %@ emette il verdetto."), judgeLabel)
-            : String(format: L("I modelli rispondono, si criticano a vicenda per %d round, poi %@ emette il verdetto."), rounds, judgeLabel)
+            : String.localizedStringWithFormat(L("I modelli rispondono, si criticano a vicenda per %d round, poi %@ emette il verdetto."), rounds, judgeLabel)
     }
 
     // MARK: Avvio
@@ -1342,8 +1342,8 @@ extension CouncilStore {
         }
         if main == nil {
             let n = answered.count
-            main = p.id == "initial" ? (n == 1 ? L("1 modello") : String(format: L("%d modelli"), n))
-                : (n == 1 ? L("1 risposta") : String(format: L("%d risposte"), n))
+            main = p.id == "initial" ? String.localizedStringWithFormat(L("%d modelli"), n)
+                : String.localizedStringWithFormat(L("%d risposte"), n)
         }
         var parts = [main!]
         if missing > 0 { parts.append(String(format: L("%d senza risposta"), missing)) }
