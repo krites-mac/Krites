@@ -43,6 +43,31 @@ for a in "${ARCHS[@]}"; do
 done
 lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/Krites"
 
+echo "→ Metadati App Intents (Comandi Rapidi)"
+# Senza Xcode nessuno produce Metadata.appintents e Comandi Rapidi non vede "Chiedi al consiglio". Si rifà a mano
+# quello che fa Xcode: swiftc estrae i valori costanti dei tipi conformi ai protocolli di App Intents
+# (.swiftconstvalues) e appintentsmetadataprocessor li trasforma nel bundle dei metadati. AskCouncilIntent.swift
+# è autonomo, quindi basta ricontrollare lui solo (secondi, non una seconda compilazione dell'app). Il modulo è
+# "main", come quello dell'eseguibile (-o Krites-<arch>): i nomi dei tipi nei metadati devono coincidere.
+INTENT_SRC="$ROOT/macos/AskCouncilIntent.swift"
+INTENT_ARCH="${ARCHS[1]}"
+AIMP="$(xcrun -f appintentsmetadataprocessor 2>/dev/null || true)"
+[[ -n "$AIMP" && -x "$AIMP" ]] || { echo "appintentsmetadataprocessor non trovato (serve Xcode come strumenti attivi)"; exit 1; }
+print -r -- '["AppIntent","AppEntity","TransientEntity","AppEnum","EntityQuery","AppShortcutsProvider","AppShortcutProviding","DynamicOptionsProvider","IntentValueQuery","AppIntentsPackage"]' > "$TMP/intent-protocols.json"
+xcrun swiftc -typecheck -wmo -target "$INTENT_ARCH-apple-macos26.0" -module-name main "$INTENT_SRC" \
+  -emit-const-values-path "$TMP/AskCouncilIntent.swiftconstvalues" \
+  -Xfrontend -const-gather-protocols-file -Xfrontend "$TMP/intent-protocols.json"
+print -r -- "$INTENT_SRC" > "$TMP/intent-sources.txt"
+print -r -- "$TMP/AskCouncilIntent.swiftconstvalues" > "$TMP/intent-constvalues.txt"
+XCODE_BUILD="$(xcodebuild -version | awk '/Build version/ {print $3}')"
+"$AIMP" --output "$APP/Contents/Resources" --toolchain-dir "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain" \
+  --module-name main --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" --xcode-version "$XCODE_BUILD" \
+  --platform-family macOS --deployment-target 26.0 --target-triple "$INTENT_ARCH-apple-macos26.0" \
+  --source-file-list "$TMP/intent-sources.txt" --swift-const-vals-list "$TMP/intent-constvalues.txt" \
+  --no-app-shortcuts-localization 2>&1 | grep -viE "Starting appintentsmetadataprocessor|Writing Metadata|Metadata root|^\s*$" || true
+grep -q '"AskCouncilIntent"' "$APP/Contents/Resources/Metadata.appintents/extract.actionsdata" 2>/dev/null \
+  || { echo "Metadata.appintents senza AskCouncilIntent"; exit 1; }
+
 if [[ -n "${NODE_BIN:-}" ]]; then
   echo "→ Node incluso"
   cp "$NODE_BIN" "$APP/Contents/MacOS/node"
