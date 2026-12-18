@@ -147,6 +147,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         AppAppearance.apply()
         buildMenu()
         buildWindow()
+        // Domanda rapida (scorciatoia globale), Comandi Rapidi e Spotlight: SystemIntegration.swift.
+        setUpSystemIntegration()
+        SpotlightIndex.shared.configure(port: { [weak self] in self?.port ?? 0 })
         // Primo avvio senza chiavi: foglio di primo avvio (Onboarding.swift), mai più dopo "Salta". Con Claude già pronto
         // ma senza chiavi gratuite il consiglio non parte (serve più di una voce): si apre al passo delle chiavi.
         // Dopo applicationDidFinishLaunching: creare le Impostazioni e leggere le chiavi costa fino a 1–2 s su
@@ -226,7 +229,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
             DispatchQueue.main.async { self?.restartIfPending() }
         }
         store.onCurrentChanged = { [weak self] id in self?.sidebar.selected = id }
-        sidebar.onLoaded = { [weak self] list in self?.store.followRunning(list) }
+        sidebar.onLoaded = { [weak self] list in
+            self?.store.followRunning(list)
+            // Fine di un dibattito, rinomina, eliminazione: Spotlight si riallinea sulla cronologia del motore.
+            SpotlightIndex.shared.refresh()
+        }
         store.onVerdictReady = { [weak self] q in
             self?.verdictReady(title: L("Verdetto pronto"), body: q.count > 80 ? String(q.prefix(80)) + "…" : q)
         }
@@ -265,6 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         }
         sidebar.onDeleted = { [weak self] id in
             self?.store.deleted(id)
+            SpotlightIndex.shared.remove(id)
             // Era il dibattito che teneva in sospeso il riavvio per le nuove impostazioni.
             self?.restartIfPending()
         }
@@ -759,6 +767,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         loading.isHidden = false
         engineStatus.state = .loading(L("Riavvio del motore…"))
         port = 0
+        SystemIntegration.engineStopped()
         server.stop()
         server.start()
     }
@@ -773,6 +782,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, NSS
         // La tastiera non deve finire nel campo di ricerca della barra laterale.
         window.makeFirstResponder(nil)
         if let id = store.current?.id { Task { await store.open(id) } }
+        // Domande da Comandi Rapidi e aperture da Spotlight arrivate durante l'avvio.
+        SystemIntegration.engineReady()
     }
 }
 
