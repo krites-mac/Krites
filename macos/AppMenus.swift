@@ -50,6 +50,7 @@ extension AppDelegate {
         guard menu === statusItem?.menu else { return }
         menu.removeAllItems()
         menu.addItem(item(L("Nuova discussione"), #selector(newDebateFromMenuBar(_:)), ""))
+        menu.addItem(item(L("Domanda rapida…"), #selector(showQuickEntry(_:)), ""))
         menu.addItem(item(L("Mostra Krites"), #selector(showMainWindow(_:)), ""))
         // Con una ricerca attiva la lista della barra laterale è filtrata: niente recenti parziali.
         let recent = sidebar.query.trimmingCharacters(in: .whitespaces).isEmpty ? sidebar.items.prefix(5) : []
@@ -114,6 +115,7 @@ extension AppDelegate {
         // Nomi e posizioni delle voci come in Note e Mail (letti dai loro MainMenu.nib).
         let file = NSMenu(title: L("File"))
         file.addItem(item(L("Nuova discussione"), #selector(newDebate(_:)), "n"))
+        file.addItem(item(L("Domanda rapida…"), #selector(showQuickEntry(_:)), ""))
         file.addItem(.separator())
         file.addItem(withTitle: L("Chiudi"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         file.addItem(.separator())
