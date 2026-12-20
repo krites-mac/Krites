@@ -171,8 +171,15 @@ export const cliUnavailable = (label: string, bin: string) => (e: Error) =>
  */
 export function cliError(label: string, message: string): Error {
   const text = `${label}: ${redact(message.trim()).slice(0, 300) || "nessun output"}`;
-  return CLI_NOT_LOGGED_IN.test(message) ? new CodedError("cli_auth", text) : new Error(text);
+  if (CLI_NOT_LOGGED_IN.test(message)) return new CodedError("cli_auth", text);
+  // Le opzioni di indurimento esistono solo dalle versioni provate (Codex 0.179, Copilot 1.0.129): una CLI più vecchia
+  // rifiuta l'opzione o la chiave -c e non parte. Senza questo l'errore resterebbe generico, senza la causa.
+  if (CLI_OUTDATED.test(message)) return new CodedError("cli_unavailable", `${label}: versione non supportata, aggiornala (${text.slice(label.length + 2)})`);
+  return new Error(text);
 }
+
+/** Testi di clap (Codex), commander (Copilot) e del caricamento della configurazione per un'opzione sconosciuta. */
+export const CLI_OUTDATED = /unexpected argument|unknown (option|argument|flag)|unrecognized (option|argument)|unknown (configuration|config) (key|field|override)|unknown feature|unknown variant/i;
 
 /** Esito non riuscito comune (tempo scaduto o annullamento), già col nome della CLI; undefined se il run va letto. */
 export function cliStopped(label: string, run: CliRun, spec: Pick<CliSpec, "timeoutMs" | "signal">): Error | undefined {
