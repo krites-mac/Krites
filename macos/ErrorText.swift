@@ -39,6 +39,10 @@ enum ErrorText {
             return Info(message: L("Il modello ha restituito una risposta vuota."), action: L("Riprova o scegli un altro modello."))
         case "claude_unavailable":
             return Info(message: L("Claude non si avvia."), action: L("Controlla che Claude Code sia installato e collegato al tuo account."))
+        case "cli_unavailable":
+            return Info(message: L("L'app a riga di comando di questa voce non si avvia."), action: L("Controlla che sia installata in Impostazioni ▸ Modelli ▸ Abbonamenti."))
+        case "cli_auth":
+            return Info(message: L("Accesso all'abbonamento non fatto."), action: L("Usa “Accedi…” in Impostazioni ▸ Modelli ▸ Abbonamenti."))
         case "claude_credits":
             return Info(message: L("Claude chiede un credito o un piano a parte per l'uso da altre app."), action: L("Usa un altro giudice o un'altra voce al posto di Claude."))
         case "provider_error":
