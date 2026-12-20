@@ -64,7 +64,7 @@ XCODE_BUILD="$(xcodebuild -version | awk '/Build version/ {print $3}')"
   --module-name main --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" --xcode-version "$XCODE_BUILD" \
   --platform-family macOS --deployment-target 26.0 --target-triple "$INTENT_ARCH-apple-macos26.0" \
   --source-file-list "$TMP/intent-sources.txt" --swift-const-vals-list "$TMP/intent-constvalues.txt" \
-  --no-app-shortcuts-localization 2>&1 | grep -viE "Starting appintentsmetadataprocessor|Writing Metadata|Metadata root|^\s*$" || true
+  2>&1 | grep -viE "Starting appintentsmetadataprocessor|Writing Metadata|Metadata root|^\s*$" || true
 grep -q '"AskCouncilIntent"' "$APP/Contents/Resources/Metadata.appintents/extract.actionsdata" 2>/dev/null \
   || { echo "Metadata.appintents senza AskCouncilIntent"; exit 1; }
 
@@ -93,6 +93,10 @@ if (( ${#LEFTOVER} )); then
   exit 1
 fi
 "$XCSTRINGSTOOL" compile "$ROOT/macos/l10n/Localizable.xcstrings" --output-directory "$APP/Contents/Resources" >/dev/null
+# Frasi di Comandi Rapidi e Siri (KritesShortcuts): un <lingua>.lproj/AppShortcuts.strings per lingua, letto da macOS.
+# Il catalogo usa "stringSet" (più frasi per lingua), come lo scrive Xcode; i metadati sopra non cambiano.
+"$XCSTRINGSTOOL" compile "$ROOT/macos/l10n/AppShortcuts.xcstrings" --output-directory "$APP/Contents/Resources" >/dev/null
+[[ -f "$APP/Contents/Resources/en.lproj/AppShortcuts.strings" ]] || { echo "compilazione delle frasi di Comandi Rapidi fallita"; exit 1; }
 LOCALIZATIONS=""
 for lp in "$APP"/Contents/Resources/*.lproj(N); do LOCALIZATIONS+="<string>${lp:t:r}</string>"; done
 [[ -f "$APP/Contents/Resources/it.lproj/Localizable.strings" && -f "$APP/Contents/Resources/en.lproj/Localizable.strings" ]] \
