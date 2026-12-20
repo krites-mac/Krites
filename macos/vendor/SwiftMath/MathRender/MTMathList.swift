@@ -13,7 +13,7 @@ import Foundation
  
  The type of the atom determines how it is rendered, and spacing between the atoms.
  */
-public enum MTMathAtomType: Int, CustomStringConvertible, Comparable {
+public enum MTMathAtomType: Int, CustomStringConvertible, Comparable, Sendable {
     /// A number or text in ordinary format - Ord in TeX
     case ordinary = 1
     /// A number - Does not exist in TeX
@@ -142,7 +142,7 @@ public enum MTMathAtomType: Int, CustomStringConvertible, Comparable {
  The fontstyle of the atom determines what style the character is rendered in. This only applies to atoms
  of type kMTMathAtomVariable and kMTMathAtomNumber. None of the other atom types change their font style.
  */
-public enum MTFontStyle:Int {
+public enum MTFontStyle:Int, Sendable {
     /// The default latex rendering style. i.e. variables are italic and numbers are roman.
     case defaultStyle = 0,
     /// Roman font style i.e. \mathrm
@@ -584,7 +584,7 @@ public enum MTOverUnderDecoration: Equatable {
 }
 
 /** The extensible arrows, named by their command. */
-public enum MTExtensibleArrow: String, CaseIterable {
+public enum MTExtensibleArrow: String, CaseIterable, Sendable {
     case right = "xrightarrow", left = "xleftarrow", leftRight = "xleftrightarrow"
     case doubleRight = "xRightarrow", doubleLeft = "xLeftarrow", doubleLeftRight = "xLeftrightarrow"
     case mapsTo = "xmapsto"
@@ -746,7 +746,7 @@ public class MTMathSpace: MTMathAtom {
 /**
  Layout conventions of the typesetter. Choose them with `MTLayoutConventions.current`.
  */
-public enum MTLayoutConventions {
+public enum MTLayoutConventions: Sendable {
     /// Numerators, denominators and limits in text (inline) style keep the size of the surrounding
     /// text, and the limits of operators like `\sum` and `\lim` go above and below them. Easy to read,
     /// but inline formulas make taller lines.
@@ -761,14 +761,15 @@ public enum MTLayoutConventions {
         get { lock.lock(); defer { lock.unlock() }; return _current }
         set { lock.lock(); defer { lock.unlock() }; _current = newValue }
     }
-    private static var _current: MTLayoutConventions = .readable
+    // Krites: `nonisolated(unsafe)` for Swift 6 mode: every access goes through `lock` above.
+    nonisolated(unsafe) private static var _current: MTLayoutConventions = .readable
     private static let lock = NSLock()
 }
 
 /**
  Styling of a line of math
  */
-public enum MTLineStyle:Int, Comparable {
+public enum MTLineStyle:Int, Comparable, Sendable {
     /// Display style
     case display
     /// Text style (inline)
@@ -1020,7 +1021,7 @@ public class MTMathChoice: MTMathAtom {
  Units tied to the font scale with it. The absolute units are taken in a 10pt font, as MathLive
  does: a point is a tenth of an em, so a formula keeps its proportions at any font size. */
 public struct MTDimension: Equatable {
-    public enum Unit: String, CaseIterable {
+    public enum Unit: String, CaseIterable, Sendable {
         case em, ex, mu, pt, px, mm, cm, `in`, bp, pc, dd
     }
 
@@ -1077,7 +1078,7 @@ public struct MTDimension: Equatable {
 // MARK: - MTEnclose
 
 /** The lines `MTEnclose` draws: the notations of MathML's `menclose`, which `\enclose` names. */
-public struct MTEncloseNotation: OptionSet {
+public struct MTEncloseNotation: OptionSet, Sendable {
     public let rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }
 

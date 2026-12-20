@@ -102,12 +102,12 @@ public class MTMathAtomFactory {
         "gt" : "\u{232A}",
     ]
     
-    private static let delimValueLock = NSLock()
-    static var _delimValueToName = [String: String]()
-    public static var delimValueToName: [String: String] {
-        if _delimValueToName.isEmpty {
+    // Krites: a lazily initialised constant (thread-safe in Swift) instead of a mutable cache filled
+    // under a lock, so the module builds in Swift 6 mode.
+    public static let delimValueToName: [String: String] = {
+        do {
             var output = [String: String]()
-            for (key, value) in Self.delimiters {
+            for (key, value) in MTMathAtomFactory.delimiters {
                 if let existingValue = output[value] {
                     if key.count > existingValue.count {
                         continue
@@ -119,15 +119,9 @@ public class MTMathAtomFactory {
                 }
                 output[value] = key
             }
-            // protect lazily loading table in a multi-thread concurrent environment
-            delimValueLock.lock()
-            defer { delimValueLock.unlock() }
-            if _delimValueToName.isEmpty {
-                _delimValueToName = output
-            }
+            return output
         }
-        return _delimValueToName
-    }
+    }()
     
     public static let accents = [
         "grave" :  "\u{0300}",
@@ -148,13 +142,13 @@ public class MTMathAtomFactory {
         "overleftrightarrow" :  "\u{20E1}"  // Combining left right arrow above
     ]
     
-    private static let accentValueLock = NSLock()
-    static var _accentValueToName: [String: String]? = nil
-    public static var accentValueToName: [String: String] {
-        if _accentValueToName == nil {
+    // Krites: a lazily initialised constant (thread-safe in Swift) instead of a mutable cache filled
+    // under a lock, so the module builds in Swift 6 mode.
+    public static let accentValueToName: [String: String] = {
+        do {
             var output = [String: String]()
 
-            for (key, value) in Self.accents {
+            for (key, value) in MTMathAtomFactory.accents {
                 if let existingValue = output[value] {
                     if key.count > existingValue.count {
                         continue
@@ -166,22 +160,19 @@ public class MTMathAtomFactory {
                 }
                 output[value] = key
             }
-            // protect lazily loading table in a multi-thread concurrent environment
-            accentValueLock.lock()
-            defer { accentValueLock.unlock() }
-            if _accentValueToName == nil {
-                _accentValueToName = output
-            }
+            return output
         }
-        return _accentValueToName!
-    }
+    }()
     
     static var supportedLatexSymbolNames:[String] {
         let commands = MTMathAtomFactory.supportedLatexSymbols
         return commands.keys.map { String($0) }
     }
     
-    static var supportedLatexSymbols: [String: MTMathAtom] = [
+    // Krites: `nonisolated(unsafe)` for Swift 6 mode. The table (and `_textToLatexSymbolName` below) is
+    // written only by `add(latexSymbol:value:)`, under `textToLatexLock` as upstream; Krites never calls it,
+    // so in the app both are read-only after their lazy initialisation. Atoms are handed out as copies.
+    nonisolated(unsafe) static var supportedLatexSymbols: [String: MTMathAtom] = [
         "square" : MTMathAtomFactory.placeholder(),
         
          // Greek characters
@@ -632,7 +623,8 @@ public class MTMathAtomFactory {
         "Huge" : MTMathSize(size: 2.488),
     ]
 	
-	static var supportedAccentedCharacters: [Character: (String, String)] = [
+	// Krites: `let` (was `var`): never mutated, and a mutable static is not allowed in Swift 6 mode.
+	static let supportedAccentedCharacters: [Character: (String, String)] = [
 		// Acute accents
 		"á": ("acute", "a"), "é": ("acute", "e"), "í": ("acute", "i"),
 		"ó": ("acute", "o"), "ú": ("acute", "u"), "ý": ("acute", "y"),
@@ -676,7 +668,7 @@ public class MTMathAtomFactory {
 	]
     
     private static let textToLatexLock = NSLock()
-    static var _textToLatexSymbolName: [String: String]? = nil
+    nonisolated(unsafe) static var _textToLatexSymbolName: [String: String]? = nil
     public static var textToLatexSymbolName: [String: String] {
         get {
             if self._textToLatexSymbolName == nil {
