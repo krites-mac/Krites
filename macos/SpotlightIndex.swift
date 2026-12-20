@@ -112,10 +112,11 @@ final class SpotlightIndex {
     private func sync() async {
         let p = port()
         let gen = generation
+        // Prima della lettura: una remove() che arriva mentre si leggono le pagine resta valida per questo passaggio.
+        removed.removeAll()
         guard p != 0, Self.isEnabled, let fetched = await fetchList(p), gen == generation else { return }
         let (list, whole) = fetched
         loadState()
-        removed.removeAll()
         var items: [CSSearchableItem] = []
         /// Firme da registrare solo dopo l'indicizzazione riuscita (nil = da ritentare al prossimo passaggio).
         var signatures: [String: String?] = [:]
@@ -146,10 +147,19 @@ final class SpotlightIndex {
             }
         }
         guard await index(items, signatures, gen) else { return }
-        // Con la cronologia intera in mano si tolgono anche le discussioni sparite. Una discussione salita di pagina
-        // durante la lettura può mancare: esce dall'indice e rientra al prossimo passaggio (che la sua modifica avvia).
+        // Con la cronologia intera in mano si tolgono anche le discussioni sparite. Una discussione scivolata di pagina
+        // durante la lettura (un'altra eliminata o fissata) può mancare dalla lista: si toglie solo se il motore conferma
+        // che non esiste più (il dettaglio non si legge), altrimenti resta nell'indice.
         if whole {
-            let gone = indexed.keys.filter { !seen.contains($0) }
+            var gone: [String] = []
+            for k in indexed.keys where !seen.contains(k) {
+                guard gen == generation, p == port() else { return }
+                if removed.contains(k) { gone.append(k); continue }
+                do { _ = try await Engine.call(p, "GET", "/api/debates/\(k)") } catch let e as NSError where e.domain == "council" && e.code == 404 {
+                    gone.append(k) // solo un 404 conferma: un errore di rete o un timeout la lasciano nell'indice
+                } catch {}
+            }
+            guard p == port() else { return }
             if !gone.isEmpty {
                 do {
                     try await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: gone.compactMap(Int.init).map(Self.identifier))
