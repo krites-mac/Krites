@@ -126,18 +126,14 @@ extension CouncilStore {
     }
 
     /// Separatore del motore tra verdetto e sintesi del dibattito (`DEBATE_MARKER` in `prompts.ts`).
-    static let debateMarker = "<!-- dibattito -->"
+    static let debateMarker = VerdictText.debateMarker
 
     /// Verdetto e sintesi del dibattito (nil nei verdetti senza separatore, es. quelli vecchi).
-    static func verdictParts(_ text: String) -> (verdict: String, debate: String?) {
-        guard let r = text.range(of: debateMarker) else { return (text, nil) }
-        let debate = text[r.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
-        return (text[..<r.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines), debate.isEmpty ? nil : debate)
-    }
+    static func verdictParts(_ text: String) -> (verdict: String, debate: String?) { VerdictText.parts(text) }
 
     /// Verdetto da copiare o esportare: il separatore diventa un titolo leggibile.
     static func plainVerdict(_ text: String) -> String {
-        text.replacingOccurrences(of: debateMarker, with: "---\n\n**" + L("Il dibattito in breve") + "**")
+        VerdictText.plain(text, heading: L("Il dibattito in breve"))
     }
 
     /// "Affidabilità alta/media/bassa" (nil se il giudice non l'ha indicata).
