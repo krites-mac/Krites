@@ -1,7 +1,8 @@
 import type { ChatRequest, ChatResult, SearchStep } from "./types.ts";
 import { redact } from "../redact.ts";
 import { CodedError, isClaudeCreditsMessage } from "../errors.ts";
-import { cliEnv, killCliChildren, runCli } from "./cli-base.ts";
+import { cliEnv, findCli, killCliChildren, noteCliAuth, runCli } from "./cli-base.ts";
+import { CLI_BINS } from "./cli-find.ts";
 
 /** Avviso in fondo a una risposta tagliata dal limite di token (lo stesso dell'adapter OpenAI-compat). */
 const TRUNCATION_NOTE = "\n\n[…risposta troncata dal limite di lunghezza]";
@@ -159,7 +160,8 @@ async function runClaude(model: string, req: ChatRequest, totalImages = 0): Prom
 
   // Già annullato (dibattito fermato prima di arrivare qui): `claude` non parte, l'abbonamento non si consuma.
   const run = await runCli({
-    bin: "claude", args, env,
+    // Lo stesso percorso che `/api/cli` e la disponibilità della voce trovano (anche nelle cartelle di riserva).
+    bin: findCli(CLI_BINS["claude-cli"]) ?? CLI_BINS["claude-cli"], args, env,
     stdin: withImages ? claudeStdinMessage(req.user, req.images!, totalImages) : req.user,
     timeoutMs: TIMEOUT_MS,
     // Con gli strumenti la CLI tace a lungo tra una pagina e l'altra: vale solo il tempo massimo totale.
@@ -187,5 +189,6 @@ async function runClaude(model: string, req: ChatRequest, totalImages = 0): Prom
     return fail(claudeError(`Claude: ${redact(String(j.result ?? "errore sconosciuto").slice(0, 300))}`));
   }
   const truncated = maxTokens || j.stop_reason === "max_tokens";
+  noteCliAuth("claude-cli", "ok");
   return { text: j.result.trim() + (truncated ? TRUNCATION_NOTE : ""), ms: Date.now() - started, truncated };
 }
