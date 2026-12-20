@@ -191,19 +191,41 @@ export function pinDebate(id: number, pinned: boolean): boolean {
   return Number(db.prepare(`UPDATE debates SET pinned = ? WHERE id = ?`).run(pinned ? 1 : 0, id).changes) > 0;
 }
 
-export function listDebates(limit = 50, q?: string) {
+/** Massimo di `?limit=` in `GET /api/debates` (senza parametro restano 50, come sempre). */
+export const LIST_MAX_LIMIT = 500;
+
+/**
+ * Parametri additivi di `GET /api/debates`: `limit` (1–`LIST_MAX_LIMIT`, predefinito 50) e `offset` (≥ 0, predefinito 0),
+ * stesso ordine della cronologia. Valori non interi o fuori intervallo → errore (400), mai un taglio silenzioso.
+ */
+export function parseListQuery(params: URLSearchParams): { limit: number; offset: number } | { error: string; error_code: string } {
+  const int = (name: string, def: number, min: number, max: number): number | null => {
+    const raw = params.get(name);
+    if (raw === null) return def;
+    if (!/^\d{1,9}$/.test(raw)) return null;
+    const n = Number(raw);
+    return n >= min && n <= max ? n : null;
+  };
+  const limit = int("limit", 50, 1, LIST_MAX_LIMIT);
+  if (limit === null) return { error: `limit deve essere un intero tra 1 e ${LIST_MAX_LIMIT}`, error_code: "limit_invalid" };
+  const offset = int("offset", 0, 0, Number.MAX_SAFE_INTEGER);
+  if (offset === null) return { error: "offset deve essere un intero ≥ 0", error_code: "offset_invalid" };
+  return { limit, offset };
+}
+
+export function listDebates(limit = 50, q?: string, offset = 0) {
   // `pinned` è 0/1 (le righe vecchie hanno NULL = non fissata): sempre un numero nel JSON.
   const cols = `id, question, title, status, created_at, parent_id, finished_at, updated_at, confidence, COALESCE(pinned, 0) AS pinned`;
   // Fissate in cima, poi ultima attività: una discussione con un turno nuovo sale in cima alle sue pari.
   const order = `ORDER BY COALESCE(pinned, 0) DESC, updated_at DESC, id DESC`;
   const term = q?.trim();
-  if (!term) return db.prepare(`SELECT ${cols} FROM debates ${order} LIMIT ?`).all(limit);
+  if (!term) return db.prepare(`SELECT ${cols} FROM debates ${order} LIMIT ? OFFSET ?`).all(limit, offset);
   const like = `%${fold(term).replace(/[\\%_]/g, (c) => "\\" + c)}%`;
   // Anche le domande di seguito (messaggi "_user").
   const followups = `EXISTS (SELECT 1 FROM messages m WHERE m.debate_id = debates.id AND m.model_id = '_user' AND fold(m.content) LIKE ? ESCAPE '\\')`;
   return db
-    .prepare(`SELECT ${cols} FROM debates WHERE fold(question) LIKE ? ESCAPE '\\' OR fold(title) LIKE ? ESCAPE '\\' OR fold(verdict) LIKE ? ESCAPE '\\' OR ${followups} ${order} LIMIT ?`)
-    .all(like, like, like, like, limit);
+    .prepare(`SELECT ${cols} FROM debates WHERE fold(question) LIKE ? ESCAPE '\\' OR fold(title) LIKE ? ESCAPE '\\' OR fold(verdict) LIKE ? ESCAPE '\\' OR ${followups} ${order} LIMIT ? OFFSET ?`)
+    .all(like, like, like, like, limit, offset);
 }
 
 export function getDebate(id: number) {

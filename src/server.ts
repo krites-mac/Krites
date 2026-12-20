@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { config, isAvailable, findModel, PORT, selection, pendingSelection, validateSelection, saveSelection, type ModelDef } from "./config.ts";
-import { medianMsByModel, JUDGE_KEY, createDebate, listDebates, getDebate, deleteDebate, renameDebate, pinDebate, saveAttachments, saveMessage, nextTurn, hasTurnZeroContent, startTurn, finishTurn, finishDebate } from "./db.ts";
+import { medianMsByModel, JUDGE_KEY, createDebate, listDebates, parseListQuery, getDebate, deleteDebate, renameDebate, pinDebate, saveAttachments, saveMessage, nextTurn, hasTurnZeroContent, startTurn, finishTurn, finishDebate } from "./db.ts";
 import { ROLES, type Role } from "./debate/prompts.ts";
 import { runDebate, runQuickAnswer, withJudgeUsed, type DebateEvent, type Rounds } from "./debate/orchestrator.ts";
 import { buildConversation, discussionRoles } from "./debate/followup.ts";
@@ -385,7 +385,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     return json(res, 202, { ok: true });
   }
 
-  if (req.method === "GET" && path === "/api/debates") return json(res, 200, listDebates(50, url.searchParams.get("q") ?? undefined));
+  if (req.method === "GET" && path === "/api/debates") {
+    // `limit`/`offset` additivi (Spotlight legge la cronologia intera a pagine); senza, le solite 50.
+    const page = parseListQuery(url.searchParams);
+    if ("error" in page) return json(res, 400, page);
+    return json(res, 200, listDebates(page.limit, url.searchParams.get("q") ?? undefined, page.offset));
+  }
 
   if (req.method === "POST" && path === "/api/debates") {
     // Solo JSON: impedisce a pagine esterne di avviare dibattiti con un semplice form.
