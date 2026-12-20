@@ -131,6 +131,27 @@ API billing). Krites never sees or stores your Claude credentials. Use of your s
 way is subject to [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance) and
 to your plan's usage limits.
 
+### With your subscriptions
+
+Besides Claude, Krites can use two more subscriptions through their official command-line tools,
+installed and signed in by you: **Codex** ([Codex CLI](https://developers.openai.com/codex/cli), with
+a ChatGPT plan) and **GitHub Copilot** ([Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli),
+with a Copilot plan). They are off by default: in **Settings ▸ Models ▸ Subscriptions** each tool shows
+whether it is installed and signed in, **Sign In…** opens its own login command in Terminal, and
+**Add to Council** adds it as a voice.
+
+Krites runs the unmodified CLIs in an empty working directory, with API keys and generic GitHub tokens
+removed from their environment, and with their agent features turned off, because the research
+dossier and attachments are untrusted text: Codex runs without shell tools, web search, MCP servers,
+apps or plugins and with a permission profile that only lets it read the system paths it needs;
+Copilot runs with no tools available to the model, every permission kind denied and its built-in MCP
+servers disabled. Krites never sees or stores your OpenAI or GitHub credentials.
+
+Using your subscriptions this way counts against your plan's limits and is subject to
+[OpenAI's terms](https://openai.com/policies/terms-of-use/) and to
+[GitHub's terms for Copilot](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features).
+Krites is not affiliated with OpenAI or GitHub; check that your plan allows this use before enabling them.
+
 ## How a debate works
 
 1. **Answers** — every participant answers the question independently.
