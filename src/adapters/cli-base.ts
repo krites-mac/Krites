@@ -146,6 +146,21 @@ export function runCli(spec: CliSpec): Promise<CliRun> {
   });
 }
 
+/**
+ * Stato dell'accesso di ogni CLI, ricavato dall'esito delle chiamate fatte da questo motore (in memoria): "ok" dopo
+ * una risposta riuscita, "missing" dopo un errore `cli_auth`. Senza chiamate resta sconosciuto: per saperlo prima
+ * bisognerebbe leggere il Portachiavi o i file di credenziali delle CLI, e il motore non lo fa.
+ */
+export type CliAuth = "ok" | "missing" | "unknown";
+const authSeen = new Map<string, Exclude<CliAuth, "unknown">>();
+export function noteCliAuth(kind: string, outcome: "ok" | Error): void {
+  if (outcome === "ok") authSeen.set(kind, "ok");
+  else if ((outcome as { code?: string }).code === "cli_auth") authSeen.set(kind, "missing");
+}
+export function cliAuthState(kind: string): CliAuth {
+  return authSeen.get(kind) ?? "unknown";
+}
+
 /** Errore d'avvio comune: la CLI non è installata o non si avvia. */
 export const cliUnavailable = (label: string, bin: string) => (e: Error) =>
   new CodedError("cli_unavailable", `${label}: ${bin} non avviabile: ${e.message}`);

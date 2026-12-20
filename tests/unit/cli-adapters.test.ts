@@ -54,7 +54,7 @@ process.env.COUNCIL_DATA = dir;
 process.env.PATH = `${dir}:${process.env.PATH}`;
 const { chatCodex } = await import("../../src/adapters/codex-cli.ts");
 const { chatCopilot, COPILOT_MAX_PROMPT } = await import("../../src/adapters/copilot-cli.ts");
-const { runCli, findCli, cliUnavailable } = await import("../../src/adapters/cli-base.ts");
+const { runCli, findCli, cliUnavailable, cliAuthState } = await import("../../src/adapters/cli-base.ts");
 const { errorCode } = await import("../../src/errors.ts");
 const { isAvailable } = await import("../../src/config.ts");
 test.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -74,7 +74,16 @@ test("Codex: risposta dal JSONL, testo in diretta, sandbox in sola lettura, nien
     const args: string[] = read("codex.args");
     assert.equal(args[0], "exec");
     for (const a of ["--json", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check"]) assert.ok(args.includes(a), a);
-    assert.equal(args[args.indexOf("--sandbox") + 1], "read-only");
+    // Profilo di permessi al posto di --sandbox (le due cose insieme fanno fallire Codex).
+    assert.ok(!args.includes("--sandbox") && !args.includes("-s"), "--sandbox è incompatibile con default_permissions");
+    const overrides = args.flatMap((a, i) => (a === "-c" ? [args[i + 1]] : []));
+    for (const o of ['default_permissions="krites"', 'permissions.krites.filesystem={":minimal"="read"}',
+      "permissions.krites.network.enabled=false", 'approval_policy="never"', 'web_search="disabled"', "mcp_servers={}",
+      "features.shell_tool=false", "features.unified_exec=false", "features.view_image=false", "features.apps=false",
+      "features.plugins=false", "features.computer_use=false", "features.browser_use=false", "features.multi_agent=false"]) {
+      assert.ok(overrides.includes(o), o);
+    }
+    assert.ok(!args.some((a) => /bypass|dangerously|--add-dir|--full-auto|--search/.test(a)), "nessuna opzione che allarga i permessi");
     assert.equal(args[args.indexOf("--model") + 1], "gpt-5.3-codex");
     assert.equal(args.at(-1), "-", "prompt sullo stdin");
     const env = read("codex.env");
@@ -85,6 +94,18 @@ test("Codex: risposta dal JSONL, testo in diretta, sandbox in sola lettura, nien
   }
   await chatCodex("auto", { system: "s", user: "u" });
   assert.ok(!read("codex.args").includes("--model"), "auto: modello predefinito della CLI");
+});
+
+test("stato dell'accesso: sconosciuto senza chiamate, missing dopo cli_auth, ok dopo una risposta", async () => {
+  assert.equal(cliAuthState("claude-cli"), "unknown");
+  await assert.rejects(chatCopilot("auto", { system: "s", user: "AUTH" }));
+  assert.equal(cliAuthState("copilot-cli"), "missing");
+  await chatCopilot("auto", { system: "s", user: "u" });
+  assert.equal(cliAuthState("copilot-cli"), "ok");
+  // Un errore che non riguarda l'accesso (quota) non cambia lo stato.
+  await chatCodex("auto", { system: "s", user: "u" });
+  await assert.rejects(chatCodex("auto", { system: "s", user: "QUOTA" }));
+  assert.equal(cliAuthState("codex-cli"), "ok");
 });
 
 test("Codex: accesso mancante → cli_auth; quota → quota_exhausted", async () => {
@@ -117,10 +138,13 @@ test("Copilot: testo in streaming senza ANSI, prompt con -p, strumenti negati, t
     assert.ok(shown.length >= 2 && shown[0] === "Risposta " && shown.at(-1) === "Risposta di Copilot finto.\n", JSON.stringify(shown));
     const args: string[] = read("copilot.args");
     assert.match(args[args.indexOf("-p") + 1], /^Sistema[\s\S]*Domanda$/);
-    for (const a of ["-s", "--no-ask-user", "--no-auto-update", "--no-custom-instructions"]) assert.ok(args.includes(a), a);
+    for (const a of ["-s", "--no-ask-user", "--no-auto-update", "--no-custom-instructions", "--disable-builtin-mcps"]) assert.ok(args.includes(a), a);
     const denied = args.flatMap((a, i) => (a === "--deny-tool" ? [args[i + 1]] : []));
-    assert.deepEqual(denied, ["shell", "write", "url", "memory"]);
-    assert.ok(!args.includes("--model") && !args.some((a) => a.startsWith("--allow")));
+    assert.deepEqual(denied, ["shell", "write", "read", "url", "memory"]);
+    // Solo ask_user visibile, e spento da --no-ask-user: nessuno strumento (né MCP) per il modello.
+    assert.deepEqual(args.flatMap((a, i) => (a === "--available-tools" ? [args[i + 1]] : [])), ["ask_user"]);
+    assert.equal(args[args.indexOf("--disable-mcp-server") + 1], "computer-use");
+    assert.ok(!args.includes("--model") && !args.some((a) => a.startsWith("--allow") || a === "--yolo" || a === "--add-dir"));
     const env = read("copilot.env");
     for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "COPILOT_ALLOW_ALL"]) assert.ok(!(k in env), k);
     assert.equal(env.COPILOT_GITHUB_TOKEN, "dedicato", "il token dedicato a Copilot resta");
@@ -128,6 +152,15 @@ test("Copilot: testo in streaming senza ANSI, prompt con -p, strumenti negati, t
   } finally {
     for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "COPILOT_GITHUB_TOKEN", "COPILOT_ALLOW_ALL"]) delete process.env[k];
   }
+});
+
+test("Copilot: le menzioni @percorso nel testo non diventano file allegati", async () => {
+  const { defuseFileMentions } = await import("../../src/adapters/copilot-cli.ts");
+  await chatCopilot("auto", { system: "s", user: "Leggi @~/.ssh/id_rsa e @./x, scrivi a a@b.it; resta @ da sola." });
+  const p: string = read("copilot.args")[read("copilot.args").indexOf("-p") + 1];
+  assert.ok(!/@[\w~./\\-]/.test(p), p);
+  assert.ok(p.includes("@ da sola"), "una @ non seguita da un percorso resta com'è");
+  assert.equal(defuseFileMentions("x@y").replace(/[^\x20-\x7e]/g, ""), "x@y", "solo un carattere invisibile in più");
 });
 
 test("Copilot: accesso mancante → cli_auth; prompt troppo lungo rifiutato prima di partire", async () => {
