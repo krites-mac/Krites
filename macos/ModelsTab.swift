@@ -378,13 +378,15 @@ final class ModelsModel {
         }
         let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
         NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error {
-                Task { @MainActor in
+            let kind = c.kind
+            Task { @MainActor in
+                if let error {
                     self.loginError = String(format: L("Il Terminale non si apre: %@"), error.localizedDescription)
+                } else {
+                    self.loginOpened.insert(kind) // solo se il Terminale si è aperto davvero
                 }
             }
         }
-        loginOpened.insert(c.kind)
     }
 
     func addClaude() {
