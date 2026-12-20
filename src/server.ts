@@ -12,7 +12,7 @@ import { getHealth, runHealthCheck, isChecking } from "./health.ts";
 import { engineToken } from "./bootstrap.ts";
 import { redact, redactProcessOutput } from "./redact.ts";
 import { errorCode } from "./errors.ts";
-import { cliAuthState, killCliChildren } from "./adapters/cli-base.ts";
+import { cliAuthState, findCli, killCliChildren } from "./adapters/cli-base.ts";
 
 redactProcessOutput();
 
@@ -328,9 +328,10 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   const isJsonPost = () => String(req.headers["content-type"]).startsWith("application/json");
 
   // CLI in abbonamento (additivo): quali sono installate, per proporre le voci Codex e Copilot. `auth` (additivo):
-  // "ok" / "missing" dall'esito delle ultime chiamate di questo motore, "unknown" se non ce ne sono state.
+  // "ok" / "missing" dall'esito delle ultime chiamate di questo motore, "unknown" se non ce ne sono state. `path`
+  // (additivo): percorso trovato del binario, o null; l'app lo mette nel PATH del Terminale per il comando di accesso.
   if (req.method === "GET" && path === "/api/cli") {
-    return json(res, 200, { clis: cliCatalog().map((c) => ({ ...c, auth: cliAuthState(c.kind) })) });
+    return json(res, 200, { clis: cliCatalog().map((c) => ({ ...c, path: findCli(c.bin) ?? null, auth: cliAuthState(c.kind) })) });
   }
 
   if (req.method === "GET" && path === "/api/providers") {
