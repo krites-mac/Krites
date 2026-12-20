@@ -21361,6 +21361,53 @@
         }
       }
     },
+    "Mostra le discussioni in Spotlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diskussionen in Spotlight anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Discussions in Spotlight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las discusiones en Spotlight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les discussions dans Spotlight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディスカッションをSpotlightに表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar as discussões no Spotlight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聚焦搜索中显示讨论"
+          }
+        }
+      }
+    },
     "Mostra lo stato dell'aggiornamento" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31745,6 +31792,53 @@
         }
       }
     },
+    "Spotlight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spotlight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦搜索"
+          }
+        }
+      }
+    },
     "Sta cercando…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -32399,6 +32493,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讨论标题"
+          }
+        }
+      }
+    },
+    "Titolo, domanda e verdetto di ogni discussione entrano nell'indice di Spotlight di questo Mac, così le ritrovi dalla ricerca di sistema. Spegnendo l'interruttore Krites toglie subito le sue discussioni dall'indice." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel, Frage und Urteil jeder Diskussion kommen in den Spotlight-Index dieses Mac, damit du sie über die Systemsuche wiederfindest. Wenn du den Schalter ausschaltest, entfernt Krites seine Diskussionen sofort aus dem Index."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The title, question and verdict of each discussion go into this Mac’s Spotlight index, so you can find them from system search. Turning the switch off makes Krites remove its discussions from the index right away."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El título, la pregunta y el veredicto de cada discusión entran en el índice de Spotlight de este Mac, para que las encuentres desde la búsqueda del sistema. Al desactivar el interruptor, Krites quita al instante sus discusiones del índice."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le titre, la question et le verdict de chaque discussion entrent dans l’index Spotlight de ce Mac, pour les retrouver depuis la recherche du système. Si vous désactivez l’interrupteur, Krites retire aussitôt ses discussions de l’index."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各ディスカッションのタイトル、質問、判定がこのMacのSpotlightインデックスに追加され、システムの検索から見つけられます。スイッチをオフにすると、Kritesはすぐにディスカッションをインデックスから削除します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O título, a pergunta e o veredito de cada discussão entram no índice do Spotlight deste Mac, para você encontrá-las pela busca do sistema. Ao desligar a chave, o Krites remove na hora suas discussões do índice."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个讨论的标题、问题和裁决会进入这台 Mac 的聚焦搜索索引，方便你从系统搜索中找到。关闭开关后，Krites 会立即从索引中移除它的讨论。"
           }
         }
       }
