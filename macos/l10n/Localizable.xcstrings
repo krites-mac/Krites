@@ -479,6 +479,53 @@
         }
       }
     },
+    "%@ è già una voce del consiglio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist bereits eine Stimme des Rats"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already a council voice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya es una voz del consejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà une voix du conseil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@はすでに評議会のメンバーです"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ já é uma voz do conselho"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已是议会成员"
+          }
+        }
+      }
+    },
     "%@, in attesa" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2996,6 +3043,100 @@
         }
       }
     },
+    "Abbonamenti" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnements"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscriptions"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnements"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブスクリプション"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinaturas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
+    "Abbonamento ChatGPT (Codex CLI)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT-Abonnement (Codex CLI)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT subscription (Codex CLI)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción de ChatGPT (Codex CLI)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement ChatGPT (Codex CLI)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPTサブスクリプション(Codex CLI)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura do ChatGPT (Codex CLI)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT 订阅（Codex CLI）"
+          }
+        }
+      }
+    },
     "Abbonamento Claude" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3086,6 +3227,194 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude 订阅（Claude Code）"
+          }
+        }
+      }
+    },
+    "Abbonamento GitHub Copilot (Copilot CLI)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub-Copilot-Abonnement (Copilot CLI)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot subscription (Copilot CLI)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscripción de GitHub Copilot (Copilot CLI)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement GitHub Copilot (Copilot CLI)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilotサブスクリプション(Copilot CLI)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assinatura do GitHub Copilot (Copilot CLI)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub Copilot 订阅（Copilot CLI）"
+          }
+        }
+      }
+    },
+    "Accedi…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmelden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインイン…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrar…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录…"
+          }
+        }
+      }
+    },
+    "Accesso all'abbonamento non fatto." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht beim Abonnement angemeldet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not signed in to the subscription."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No has iniciado sesión en la suscripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion à l’abonnement non effectuée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブスクリプションにサインインしていません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login na assinatura não feito."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未登录订阅。"
+          }
+        }
+      }
+    },
+    "Accesso non ancora verificato: se non l'hai fatto, usa “Accedi…”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung noch nicht geprüft: Falls du dich noch nicht angemeldet hast, verwende „Anmelden …“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in not verified yet: if you haven't signed in, use “Sign In…”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicio de sesión aún sin verificar: si no lo has hecho, usa «Iniciar sesión…»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion pas encore vérifiée : si ce n’est pas fait, utilisez « Se connecter… »."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインはまだ確認されていません。まだの場合は「サインイン…」を使用してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login ainda não verificado: se você não o fez, use “Entrar…”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未验证登录：如果还没有登录，请使用“登录…”。"
           }
         }
       }
@@ -3607,6 +3936,53 @@
         }
       }
     },
+    "Aggiunge %@ alle voci del consiglio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt %@ den Stimmen des Rats hinzu"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds %@ to the council voices"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade %@ a las voces del consejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute %@ aux voix du conseil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を評議会のメンバーに追加します"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona %@ às vozes do conselho"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 %@ 添加到议会成员"
+          }
+        }
+      }
+    },
     "Aggiungi" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3744,6 +4120,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加 Claude"
+          }
+        }
+      }
+    },
+    "Aggiungi al consiglio" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Rat hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Council"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al consejo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter au conseil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "評議会に追加"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao conselho"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到议会"
           }
         }
       }
@@ -5385,6 +5808,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 Krites，并用 App 中选择的参与者、轮次和评审开始讨论。"
+          }
+        }
+      }
+    },
+    "Apre il Terminale con il comando di accesso di %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet das Terminal mit dem Anmeldebefehl für %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Terminal with the sign-in command for %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el Terminal con el comando de inicio de sesión de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le Terminal avec la commande de connexion de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のサインイン用コマンドでターミナルを開きます"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o Terminal com o comando de login de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 %@ 的登录命令打开“终端”"
           }
         }
       }
@@ -9243,6 +9713,53 @@
         }
       }
     },
+    "Collegata al tuo abbonamento." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deinem Abonnement verbunden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to your subscription."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectada a tu suscripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectée à votre abonnement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブスクリプションに接続済みです。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado à sua assinatura."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接到你的订阅。"
+          }
+        }
+      }
+    },
     "Come funziona" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10320,6 +10837,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请检查是否已安装 Claude Code 并已登录你的账户。"
+          }
+        }
+      }
+    },
+    "Controlla che sia installata e aggiornata in Impostazioni ▸ Modelli ▸ Abbonamenti." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe, ob sie installiert und aktuell ist, unter Einstellungen ▸ Modelle ▸ Abonnements."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that it's installed and up to date in Settings ▸ Models ▸ Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba que esté instalada y actualizada en Ajustes ▸ Modelos ▸ Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez qu’elle est installée et à jour dans Réglages ▸ Modèles ▸ Abonnements."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」▸「モデル」▸「サブスクリプション」でインストール済みか、最新かを確認してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique se ele está instalado e atualizado em Ajustes ▸ Modelos ▸ Assinaturas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“设置”▸“模型”▸“订阅”中检查它是否已安装并为最新版本。"
           }
         }
       }
@@ -11589,6 +12153,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要在“系统设置 ▸ 通用 ▸ 登录项”中批准。"
+          }
+        }
+      }
+    },
+    "Da collegare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung nötig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs Sign-In"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta iniciar sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À connecter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインインが必要"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta entrar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要登录"
           }
         }
       }
@@ -15866,6 +16477,53 @@
         }
       }
     },
+    "Il Terminale non si apre: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Terminal lässt sich nicht öffnen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal doesn't open: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Terminal no se abre: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Terminal ne s’ouvre pas : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターミナルを開けません: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Terminal não abre: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开“终端”：%@"
+          }
+        }
+      }
+    },
     "Il campo contiene già del testo: svuotalo, poi premi di nuovo «Verifica questi punti»." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18686,6 +19344,100 @@
         }
       }
     },
+    "Installa “%@” e riapri questa scheda." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiere „%@“ und öffne dieses Fenster erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install “%@” and reopen this tab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala «%@» y vuelve a abrir esta pestaña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installez « %@ » et rouvrez cet onglet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」をインストールして、このタブを開き直してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instale “%@” e reabra esta aba."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请安装“%@”，然后重新打开此标签页。"
+          }
+        }
+      }
+    },
+    "Installata" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インストール済み"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
+          }
+        }
+      }
+    },
     "Interrompe la discussione in corso." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19532,6 +20284,53 @@
         }
       }
     },
+    "L'app a riga di comando di questa voce non si avvia." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Befehlszeilen-App dieser Stimme startet nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This voice's command-line app doesn't start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La app de línea de comandos de esta voz no se inicia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’app en ligne de commande de cette voix ne démarre pas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この音声のコマンドラインAppが起動しません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app de linha de comando desta voz não inicia."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此成员的命令行 App 无法启动。"
+          }
+        }
+      }
+    },
     "L'app usa solo i modelli gratuiti, quelli con “:free” nel nome. Senza credito le richieste al giorno sono poche e alcuni modelli sono lenti." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19575,6 +20374,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 仅使用免费模型，即名称中带有“:free”的模型。没有额度时，每天的请求次数很少，部分模型速度较慢。"
+          }
+        }
+      }
+    },
+    "L'ultima richiesta ha chiesto l'accesso: usa “Accedi…”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die letzte Anfrage hat zur Anmeldung aufgefordert: Verwende „Anmelden …“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last request asked you to sign in: use “Sign In…”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La última solicitud pidió iniciar sesión: usa «Iniciar sesión…»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La dernière requête a demandé la connexion : utilisez « Se connecter… »."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近のリクエストでサインインが求められました。「サインイン…」を使用してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última solicitação pediu login: use “Entrar…”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次请求要求登录：请使用“登录…”。"
           }
         }
       }
@@ -23523,6 +24369,53 @@
         }
       }
     },
+    "Non installata" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht installiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Installed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No instalada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未インストール"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não instalado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未安装"
+          }
+        }
+      }
+    },
     "Non ora" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -23566,6 +24459,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂不"
+          }
+        }
+      }
+    },
+    "Non riesco a preparare il comando di accesso: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Anmeldebefehl kann nicht vorbereitet werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't prepare the sign-in command: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede preparar el comando de inicio de sesión: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de préparer la commande de connexion : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サインイン用コマンドを準備できません: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível preparar o comando de login: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备登录命令：%@"
           }
         }
       }
@@ -26155,6 +27095,53 @@
         }
       }
     },
+    "Pronta" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prête"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備完了"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就绪"
+          }
+        }
+      }
+    },
     "Prova" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26668,6 +27655,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此指南保留在“帮助 ▸ 开始使用指南…”中"
+          }
+        }
+      }
+    },
+    "Queste voci usano il tuo abbonamento tramite la sua app a riga di comando, senza chiavi API. L'accesso si fa una volta nel Terminale con “Accedi…”; per Codex e Copilot l'app spegne comandi, file e ricerca web. Lo stato diventa “Pronta” dopo la prima risposta riuscita." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Stimmen nutzen dein Abonnement über die zugehörige Befehlszeilen-App, ohne API-Schlüssel. Die Anmeldung erfolgt einmalig im Terminal mit „Anmelden …“; bei Codex und Copilot deaktiviert die App Befehle, Dateien und Websuche. Der Status wechselt nach der ersten erfolgreichen Antwort auf „Bereit“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These voices use your subscription through its command-line app, with no API keys. You sign in once in Terminal with “Sign In…”; for Codex and Copilot the app turns off commands, files and web search. The status becomes “Ready” after the first successful answer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas voces usan tu suscripción mediante su app de línea de comandos, sin claves de API. El inicio de sesión se hace una vez en el Terminal con «Iniciar sesión…»; con Codex y Copilot la app desactiva los comandos, los archivos y la búsqueda web. El estado pasa a «Lista» tras la primera respuesta correcta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces voix utilisent votre abonnement via son app en ligne de commande, sans clés d’API. La connexion se fait une fois dans le Terminal avec « Se connecter… » ; pour Codex et Copilot, l’app désactive les commandes, les fichiers et la recherche web. L’état passe à « Prête » après la première réponse réussie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのメンバーは、APIキーを使わず、コマンドラインAppを介してお使いのサブスクリプションを利用します。サインインはターミナルで「サインイン…」を使って一度だけ行います。CodexとCopilotでは、Appがコマンド、ファイル、Web検索をオフにします。最初の応答が成功すると、状況が「準備完了」になります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas vozes usam sua assinatura por meio do app de linha de comando, sem chaves de API. O login é feito uma vez no Terminal com “Entrar…”; no Codex e no Copilot, o app desativa comandos, arquivos e busca na web. O status passa para “Pronto” após a primeira resposta bem-sucedida."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些成员通过订阅对应的命令行 App 使用你的订阅，无需 API 密钥。登录只需在“终端”中使用“登录…”进行一次；对于 Codex 和 Copilot，App 会关闭命令、文件和网页搜索。首次成功回答后，状态会变为“就绪”。"
           }
         }
       }
@@ -33292,6 +34326,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请使用其他评审或其他成员代替 Claude。"
+          }
+        }
+      }
+    },
+    "Usa “Accedi…” in Impostazioni ▸ Modelli ▸ Abbonamenti." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwende „Anmelden …“ unter Einstellungen ▸ Modelle ▸ Abonnements."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use “Sign In…” in Settings ▸ Models ▸ Subscriptions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa «Iniciar sesión…» en Ajustes ▸ Modelos ▸ Suscripciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez « Se connecter… » dans Réglages ▸ Modèles ▸ Abonnements."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」▸「モデル」▸「サブスクリプション」の「サインイン…」を使用してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use “Entrar…” em Ajustes ▸ Modelos ▸ Assinaturas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用“设置”▸“模型”▸“订阅”中的“登录…”。"
           }
         }
       }
