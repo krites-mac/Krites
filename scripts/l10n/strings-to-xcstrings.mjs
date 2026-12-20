@@ -19,6 +19,13 @@
 // La lingua sorgente (it) deve avere le sue variazioni, la chiave non basta. Il .strings di una chiave già plurale la
 // riporta a stringa semplice (vince il più recente).
 //
+// Più numeri in una chiave ("%d di %d risposte"): nel .stringsdict il formato cita ogni variabile col suo argomento,
+//   "%d di %d risposte" = { NSStringLocalizedFormatKey = "%1$d di %2$#@total@"; total = { NSStringFormatSpecTypeKey =
+//                  NSStringPluralRuleType; NSStringFormatValueTypeKey = "d"; one = "%2$d risposta"; other = "%2$d risposte"; }; }
+// e nel catalogo diventa `localizations.<lingua>.stringUnit` + `substitutions.total` (argNum 2, `%arg` al posto del
+// numero), come in Xcode. Una forma può anche non scrivere il numero ("completa"), che resta nel testo principale.
+// Basta String(format: L(chiave), …): il formato che dà il bundle sceglie da solo le forme.
+//
 // Regole:
 // - La lingua sorgente è l'italiano ("sourceLanguage" : "it"): le chiavi sono il testo italiano e non serve
 //   una traduzione "it". Un it.lproj/Localizable.strings con valore uguale alla chiave aggiunge solo la chiave.
@@ -57,26 +64,60 @@ if (catalog.sourceLanguage !== SOURCE) {
 
 const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
-/** Legge un .stringsdict e lo porta al formato delle variazioni del catalogo: { chiave: { zero?, one?, …, other } }. */
+/** Forme di una variabile plurale di un .stringsdict: { zero?, one?, …, other }. */
+function pluralForms(file, key, spec) {
+  if (spec.NSStringFormatSpecTypeKey !== 'NSStringPluralRuleType') {
+    console.error(`${file}: "${key}" ha una variabile che non è plurale`);
+    process.exit(1);
+  }
+  const forms = {};
+  for (const [cat, text] of Object.entries(spec)) {
+    if (cat.startsWith('NSString')) continue;
+    if (!PLURAL_CATEGORIES.includes(cat) || typeof text !== 'string') {
+      console.error(`${file}: "${key}" ha una categoria non valida: ${cat}`);
+      process.exit(1);
+    }
+    forms[cat] = text;
+  }
+  return forms;
+}
+
+/**
+ * Legge un .stringsdict e lo porta al formato del catalogo. Formato "%#@v@" con una sola variabile:
+ * `{ plural: { zero?, one?, …, other } }` (variazione della lingua). Altrimenti (più numeri, testo attorno):
+ * `{ value, substitutions }`, con ogni variabile scritta col suo argomento ("%2$#@v@") e `%arg` al posto del numero
+ * nelle forme, come lo scrive Xcode.
+ */
 function readStringsDict(file) {
   const out = {};
   for (const [key, entry] of Object.entries(readStrings(file))) {
+    const format = entry.NSStringLocalizedFormatKey;
     const vars = Object.entries(entry).filter(([k, v]) => k !== 'NSStringLocalizedFormatKey' && typeof v === 'object');
-    if (vars.length !== 1 || entry.NSStringLocalizedFormatKey !== `%#@${vars[0][0]}@`
-        || vars[0][1].NSStringFormatSpecTypeKey !== 'NSStringPluralRuleType') {
-      console.error(`${file}: "${key}" deve avere una sola variabile plurale e formato "%#@nome@"`);
+    if (typeof format !== 'string' || !vars.length) {
+      console.error(`${file}: "${key}" deve avere NSStringLocalizedFormatKey e almeno una variabile plurale`);
       process.exit(1);
     }
-    const forms = {};
-    for (const [cat, text] of Object.entries(vars[0][1])) {
-      if (cat.startsWith('NSString')) continue;
-      if (!PLURAL_CATEGORIES.includes(cat) || typeof text !== 'string') {
-        console.error(`${file}: "${key}" ha una categoria non valida: ${cat}`);
+    if (vars.length === 1 && format === `%#@${vars[0][0]}@`) {
+      out[key] = { plural: pluralForms(file, key, vars[0][1]) };
+      continue;
+    }
+    const substitutions = {};
+    for (const [name, spec] of vars) {
+      // Con più numeri l'argomento di ogni variabile va scritto: "%2$#@v@" (l'ordine da solo è ambiguo).
+      const ref = format.match(new RegExp(`%(\\d+)\\$#@${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}@`));
+      const type = spec.NSStringFormatValueTypeKey;
+      if (!ref || typeof type !== 'string') {
+        console.error(`${file}: "${key}": la variabile "${name}" va scritta "%<n>$#@${name}@" e deve avere NSStringFormatValueTypeKey`);
         process.exit(1);
       }
-      forms[cat] = text;
+      const arg = ref[1];
+      const forms = pluralForms(file, key, spec);
+      for (const cat of Object.keys(forms)) {
+        forms[cat] = forms[cat].replace(new RegExp(`%(?:${arg}\\$)?${type}`, 'g'), '%arg');
+      }
+      substitutions[name] = { argNum: Number(arg), formatSpecifier: type, plural: forms };
     }
-    out[key] = forms;
+    out[key] = { value: format, substitutions };
   }
   return out;
 }
@@ -88,14 +129,22 @@ for (const dir of readdirSync(L10N).filter((d) => d.endsWith('.lproj')).sort()) 
   if (existsSync(dictFile)) {
     const table = readStringsDict(dictFile);
     let added = 0, changed = 0;
-    for (const [key, forms] of Object.entries(table)) {
+    const units = (forms) => Object.fromEntries(Object.entries(forms).map(([c, value]) => [c, { stringUnit: { state: 'translated', value } }]));
+    for (const [key, parsed] of Object.entries(table)) {
       if (!(key in catalog.strings)) added++;
       const entry = (catalog.strings[key] ??= {});
       entry.extractionState ??= 'manual';
       const locs = (entry.localizations ??= {});
-      const plural = Object.fromEntries(Object.entries(forms).map(([c, value]) => [c, { stringUnit: { state: 'translated', value } }]));
-      if (JSON.stringify(locs[lang]?.variations?.plural) !== JSON.stringify(plural)) changed++;
-      locs[lang] = { variations: { plural } };
+      let loc;
+      if (parsed.plural) {
+        loc = { variations: { plural: units(parsed.plural) } };
+      } else {
+        const substitutions = Object.fromEntries(Object.entries(parsed.substitutions).map(([name, s]) =>
+          [name, { argNum: s.argNum, formatSpecifier: s.formatSpecifier, variations: { plural: units(s.plural) } }]));
+        loc = { stringUnit: { state: 'translated', value: parsed.value }, substitutions };
+      }
+      if (JSON.stringify(locs[lang]) !== JSON.stringify(loc)) changed++;
+      locs[lang] = loc;
     }
     merged.push({ lang, file: dictFile, keys: Object.keys(table).length, added, changed });
   }
@@ -117,6 +166,33 @@ for (const dir of readdirSync(L10N).filter((d) => d.endsWith('.lproj')).sort()) 
   merged.push({ lang, file, keys: Object.keys(table).length, added, changed });
 }
 
+/**
+ * Sostituzioni (chiavi con più numeri, formato di Xcode): `stringUnit.value` cita ogni variabile come "%<n>$#@nome@"
+ * e `substitutions.<nome>` ha `argNum` (= n), `formatSpecifier` (es. "d") e le forme plurali (`other` obbligatoria),
+ * dove `%arg` sta per il numero. Esempio (it): "%1$d di %2$#@total@" con total = { argNum: 2, formatSpecifier: "d",
+ * variations.plural: { one: "%arg risposta", other: "%arg risposte" } }. Nel codice basta String(format: L(chiave), …).
+ */
+function substitutionProblems(where, loc) {
+  const out = [];
+  const value = loc.stringUnit?.value;
+  if (typeof value !== 'string') return [`${where}: sostituzioni senza stringUnit.value`];
+  const cited = new Map([...value.matchAll(/%(?:(\d+)\$)?#@([^@]+)@/g)].map((m) => [m[2], m[1]]));
+  for (const [name, s] of Object.entries(loc.substitutions)) {
+    if (!cited.has(name)) out.push(`${where}: la sostituzione "${name}" non compare nel testo`);
+    else if (cited.get(name) !== String(s.argNum)) out.push(`${where}: "${name}" va scritta "%${s.argNum}$#@${name}@"`);
+    if (!Number.isInteger(s.argNum) || s.argNum < 1) out.push(`${where}: "${name}" ha argNum non valido`);
+    if (typeof s.formatSpecifier !== 'string' || !s.formatSpecifier) out.push(`${where}: "${name}" senza formatSpecifier`);
+    const plural = s.variations?.plural;
+    if (!plural?.other) { out.push(`${where}: "${name}" senza la forma "other"`); continue; }
+    s.variations = { plural: sortObj(plural) };
+    for (const cat of Object.keys(plural)) {
+      if (!PLURAL_CATEGORIES.includes(cat)) out.push(`${where}: "${name}" ha la categoria plurale sconosciuta "${cat}"`);
+    }
+  }
+  for (const name of cited.keys()) if (!loc.substitutions[name]) out.push(`${where}: "%#@${name}@" senza sostituzione`);
+  return out;
+}
+
 // Chiavi e lingue in ordine stabile, formato come lo scrive Xcode ("chiave" : valore, rientro di 2 spazi).
 const sortObj = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 const strings = {};
@@ -131,10 +207,15 @@ for (const key of Object.keys(catalog.strings).sort()) {
       if (!PLURAL_CATEGORIES.includes(cat)) problems.push(`${key} [${lang}]: categoria plurale sconosciuta "${cat}"`);
     }
     if (loc.variations?.plural && !loc.variations.plural.other) problems.push(`${key} [${lang}]: manca la forma "other"`);
+    if (loc.substitutions) {
+      loc.substitutions = sortObj(loc.substitutions);
+      problems.push(...substitutionProblems(`${key} [${lang}]`, loc));
+    }
   }
-  // Plurale in tutte le lingue o in nessuna.
-  const kinds = new Set(Object.values(strings[key].localizations ?? {}).map((l) => (l.variations ? 'plurale' : 'semplice')));
-  if (kinds.size > 1) problems.push(`${key}: plurale solo in alcune lingue`);
+  // Plurale (o sostituzioni) in tutte le lingue o in nessuna.
+  const kinds = new Set(Object.values(strings[key].localizations ?? {})
+    .map((l) => (l.substitutions ? 'sostituzioni' : l.variations ? 'plurale' : 'semplice')));
+  if (kinds.size > 1) problems.push(`${key}: ${[...kinds].includes('sostituzioni') ? 'sostituzioni' : 'plurale'} solo in alcune lingue`);
 }
 const out = { sourceLanguage: SOURCE, strings, version: catalog.version ?? '1.0' };
 const text = JSON.stringify(out, null, 2).replace(/^(\s*"(?:[^"\\]|\\.)*"): /gm, '$1 : ') + '\n';

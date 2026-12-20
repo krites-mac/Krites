@@ -506,7 +506,21 @@ func formatSpecifiers(_ s: String) -> [String] {
 func catalogValues(_ loc: Any?) -> [String] {
     guard let d = loc as? [String: Any] else { return [] }
     var out: [String] = []
-    if let v = (d["stringUnit"] as? [String: Any])?["value"] as? String { out.append(v) }
+    if let v = (d["stringUnit"] as? [String: Any])?["value"] as? String {
+        // Sostituzioni (chiavi con più numeri): "%2$#@total@" si espande in ogni forma, con %arg → %2$<formatSpecifier>.
+        var texts = [v]
+        for (name, sub) in (d["substitutions"] as? [String: Any] ?? [:]) {
+            guard let s = sub as? [String: Any], let arg = s["argNum"] as? Int, let spec = s["formatSpecifier"] as? String else {
+                texts = [""]; break // sostituzione malformata: conta come traduzione mancante
+            }
+            let forms = ((s["variations"] as? [String: Any])?["plural"] as? [String: Any] ?? [:]).values.flatMap(catalogValues)
+            if forms.isEmpty { texts = [""]; break }
+            texts = texts.flatMap { t in
+                forms.map { t.replacingOccurrences(of: "%\(arg)$#@\(name)@", with: $0.replacingOccurrences(of: "%arg", with: "%\(arg)$\(spec)")) }
+            }
+        }
+        out += texts
+    }
     for group in (d["variations"] as? [String: Any] ?? [:]).values {
         for variant in (group as? [String: Any] ?? [:]).values { out += catalogValues(variant) }
     }
@@ -538,6 +552,34 @@ do {
         }
         check(missing.count, 0, "\(lang): chiavi senza traduzione \(missing.prefix(5))")
         check(mismatched.count, 0, "\(lang): segnaposto diversi dalla sorgente \(mismatched.prefix(5))")
+    }
+}
+
+// Frasi di Comandi Rapidi (macos/l10n/AppShortcuts.xcstrings): le stesse frasi del codice, tutte le lingue del
+// catalogo dell'interfaccia, ognuna con almeno una frase e sempre col nome dell'app.
+do {
+    let jsonAt = { (path: String) -> [String: Any] in
+        ((try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any]) ?? [:]
+    }
+    let shortcuts = jsonAt("macos/l10n/AppShortcuts.xcstrings")
+    check(shortcuts["sourceLanguage"] as? String, "it", "frasi di Comandi Rapidi: lingua sorgente italiana")
+    let strings = shortcuts["strings"] as? [String: [String: Any]] ?? [:]
+    let source = (try? String(contentsOfFile: "macos/AskCouncilIntent.swift", encoding: .utf8)) ?? ""
+    let re = try! NSRegularExpression(pattern: #""([^"\n]*\\\(\.applicationName\)[^"\n]*)""#)
+    let code = Set(re.matches(in: source, range: NSRange(source.startIndex..., in: source)).map {
+        String(source[Range($0.range(at: 1), in: source)!]).replacingOccurrences(of: "\\(.applicationName)", with: "${applicationName}")
+    })
+    check(code.count >= 2, true, "frasi di Comandi Rapidi lette dal codice (\(code.count))")
+    check(Set(strings.keys), code, "frasi di Comandi Rapidi: catalogo uguale al codice")
+    let catalog = jsonAt("macos/l10n/Localizable.xcstrings")["strings"] as? [String: [String: Any]] ?? [:]
+    let langs = Set(catalog.values.flatMap { (($0["localizations"] as? [String: Any]) ?? [:]).keys }).union(["it"])
+    for lang in langs.sorted() {
+        let bad = strings.filter { _, entry in
+            let set = ((entry["localizations"] as? [String: Any])?[lang] as? [String: Any])?["stringSet"] as? [String: Any]
+            let values = set?["values"] as? [String] ?? []
+            return values.isEmpty || values.contains { !$0.contains("${applicationName}") }
+        }.keys.sorted()
+        check(bad.count, 0, "\(lang): frasi di Comandi Rapidi mancanti o senza il nome dell'app \(bad.prefix(3))")
     }
 }
 
