@@ -1,6 +1,6 @@
 /* Chiavi nuove del gruppo cli-abbonamento: da fondere nel catalogo con node scripts/l10n/strings-to-xcstrings.mjs */
 "L'app a riga di comando di questa voce non si avvia." = "This voice's command-line app doesn't start.";
-"Controlla che sia installata in Impostazioni ▸ Modelli ▸ Abbonamenti." = "Check that it's installed in Settings ▸ Models ▸ Subscriptions.";
+"Controlla che sia installata e aggiornata in Impostazioni ▸ Modelli ▸ Abbonamenti." = "Check that it's installed and up to date in Settings ▸ Models ▸ Subscriptions.";
 "Accesso all'abbonamento non fatto." = "Not signed in to the subscription.";
 "Usa “Accedi…” in Impostazioni ▸ Modelli ▸ Abbonamenti." = "Use “Sign In…” in Settings ▸ Models ▸ Subscriptions.";
 "Abbonamento ChatGPT (Codex CLI)" = "ChatGPT subscription (Codex CLI)";

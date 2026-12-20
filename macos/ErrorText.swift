@@ -40,7 +40,7 @@ enum ErrorText {
         case "claude_unavailable":
             return Info(message: L("Claude non si avvia."), action: L("Controlla che Claude Code sia installato e collegato al tuo account."))
         case "cli_unavailable":
-            return Info(message: L("L'app a riga di comando di questa voce non si avvia."), action: L("Controlla che sia installata in Impostazioni ▸ Modelli ▸ Abbonamenti."))
+            return Info(message: L("L'app a riga di comando di questa voce non si avvia."), action: L("Controlla che sia installata e aggiornata in Impostazioni ▸ Modelli ▸ Abbonamenti."))
         case "cli_auth":
             return Info(message: L("Accesso all'abbonamento non fatto."), action: L("Usa “Accedi…” in Impostazioni ▸ Modelli ▸ Abbonamenti."))
         case "claude_credits":
