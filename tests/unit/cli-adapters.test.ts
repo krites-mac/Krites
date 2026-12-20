@@ -196,3 +196,15 @@ test("segnale già annullato: la CLI non parte; binario mancante → cli_unavail
   assert.equal(errorCode("Copilot: Error: No authentication information found"), "cli_auth");
   assert.equal(errorCode("Codex: rate limit reached, try again in 20s"), "rate_limited");
 });
+
+test("CLI vecchia che rifiuta un'opzione di indurimento: cli_unavailable con la causa", async () => {
+  const { cliError } = await import("../../src/adapters/cli-base.ts");
+  const { errorCode } = await import("../../src/errors.ts");
+  for (const m of ["error: unexpected argument '--available-tools' found", "error: unknown option '--disable-builtin-mcps'", "Error loading config: unknown configuration key features.goals"]) {
+    const e = cliError("Copilot", m);
+    assert.equal(errorCode(e), "cli_unavailable", m);
+    assert.match(e.message, /versione non supportata/);
+  }
+  assert.equal(errorCode(cliError("Codex", "Not logged in. Run codex login")), "cli_auth");
+  assert.notEqual(errorCode(cliError("Codex", "rate limit reached")), "cli_unavailable");
+});
