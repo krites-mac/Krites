@@ -9,7 +9,8 @@
 
 import Foundation
 
-public class MTFontManager {
+// Krites: `@unchecked Sendable` for Swift 6 mode: its only mutable state, `nameToFontMap`, is behind an RWLock.
+public class MTFontManager: @unchecked Sendable {
     
     /// The shared font manager. A constant, so that apps built with Swift 6 can use it (it was a
     /// variable with a private setter, which strict concurrency rejects as shared mutable state).

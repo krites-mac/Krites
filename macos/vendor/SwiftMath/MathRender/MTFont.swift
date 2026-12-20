@@ -43,7 +43,8 @@ public class MTFont {
     }
 
     /// Krites: folder holding the math font (in the app: Contents/Resources/MathFonts).
-    public static var fontDirectory: URL? = Bundle.main.resourceURL?.appendingPathComponent("MathFonts", isDirectory: true)
+    /// A constant (was `static var`): nothing sets it, and a mutable static is not allowed in Swift 6 mode.
+    public static let fontDirectory: URL? = Bundle.main.resourceURL?.appendingPathComponent("MathFonts", isDirectory: true)
 
     /** Returns a copy of this font but with a different size. */
     public func copy(withSize size: CGFloat) -> MTFont {
