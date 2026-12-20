@@ -63,9 +63,52 @@ struct HealthDTO: Decodable, Equatable {
 }
 
 private struct ModelsResponse: Decodable {
-    struct Item: Decodable { let id: String; let health: HealthDTO }
+    /// `kind` (additivo): "openai" o la CLI in abbonamento ("claude-cli", "codex-cli", "copilot-cli").
+    struct Item: Decodable { let id: String; let health: HealthDTO; let kind: String? }
     let models: [Item]
     let checking: Bool?
+}
+
+/// Una CLI in abbonamento (`GET /api/cli`): tutti i campi tranne `kind` sono opzionali (motori più vecchi o più nuovi).
+struct CliInfo: Decodable, Identifiable, Equatable {
+    struct Voice: Decodable, Equatable { let id: String?; let label: String?; let model: String? }
+    let kind: String
+    let label: String?
+    let bin: String?
+    let installed: Bool?
+    /// Comando di accesso deciso dal motore (es. `codex login`): l'app non ne inventa.
+    let login: String?
+    /// Percorso trovato del binario (anche fuori dal PATH della shell).
+    let path: String?
+    /// "ok" / "missing" dall'esito delle ultime chiamate del motore, "unknown" senza chiamate.
+    let auth: String?
+    let voice: Voice?
+    var id: String { kind }
+    var name: String { label ?? bin ?? kind }
+}
+
+private struct CliListResponse: Decodable { let clis: [CliInfo]? }
+
+/// Stato mostrato per una CLI: sempre a parole, il simbolo aiuta solo.
+enum CliState {
+    case notInstalled, needsLogin, unverified, ready
+    var text: String {
+        switch self {
+        case .notInstalled: return L("Non installata")
+        case .needsLogin: return L("Da collegare")
+        case .unverified: return L("Installata")
+        case .ready: return L("Pronta")
+        }
+    }
+    /// Codice di stato per `StatusLabel` (stessi simboli delle voci).
+    var status: String {
+        switch self {
+        case .notInstalled: return "nokey"
+        case .needsLogin: return "auth"
+        case .unverified: return "unchecked"
+        case .ready: return "ok"
+        }
+    }
 }
 
 struct ProbeDTO: Decodable, Equatable {
@@ -107,6 +150,10 @@ final class ModelsModel {
     var search = ""
     var dirty = false
     var engineError: String?
+    var clis: [CliInfo] = []
+    /// CLI per cui l'utente ha aperto l'accesso nel Terminale: un "missing" vecchio non vale più come certezza.
+    var loginOpened: Set<String> = []
+    var loginError: String?
 
     let port: () -> Int
     @ObservationIgnored var onSaved: (() -> Void)?
@@ -127,6 +174,7 @@ final class ModelsModel {
             providers = try await get("/api/providers", as: [ProviderInfo].self)
             selection = try await get("/api/selection", as: SelectionDTO.self)
             dirty = false
+            await loadClis()
             await refreshHealth()
             // Aperta durante il controllo d'avvio: senza questa attesa lo stato resterebbe "in corso" anche a controllo finito.
             if checking { Task { await watchHealth() } }
@@ -154,6 +202,7 @@ final class ModelsModel {
     /// Il motore dà a ogni voce un tempo massimo (90 s), ma più voci dello stesso provider si controllano in sequenza:
     /// si attende fino a 10 minuti e, se il motore non risponde per 5 letture di fila, ci si ferma (lo spinner non resta acceso).
     func recheckHealth() async {
+        await loadClis()
         _ = try? await send("POST", "/api/health", body: Data("{}".utf8))
         await watchHealth()
     }
@@ -277,6 +326,67 @@ final class ModelsModel {
         dirty = true
     }
 
+    /// CLI in abbonamento: se la lettura non riesce la sezione resta vuota (le voci restano gestibili).
+    func loadClis() async {
+        clis = (try? await get("/api/cli", as: CliListResponse.self))?.clis ?? []
+    }
+
+    func cliState(_ c: CliInfo) -> CliState {
+        guard c.installed == true else { return .notInstalled }
+        switch c.auth {
+        case "ok": return .ready
+        case "missing": return loginOpened.contains(c.kind) ? .unverified : .needsLogin
+        default: return .unverified
+        }
+    }
+
+    func hasVoice(kind: String) -> Bool { selection.models.contains { $0.kind == kind } }
+
+    /// Aggiunge la voce proposta dal motore (disattivata: "Preselezionata" la sceglie l'utente).
+    func addCli(_ c: CliInfo) {
+        guard !hasVoice(kind: c.kind) else { return }
+        if c.kind == "claude-cli" { addClaude(); return }
+        let base = c.voice?.id ?? c.kind
+        var id = base
+        var n = 2
+        while selection.models.contains(where: { $0.id == id }) { id = "\(base)-\(n)"; n += 1 }
+        selection.models.append(SelModel(id: id, label: c.voice?.label ?? c.name, kind: c.kind, provider: nil,
+                                         model: c.voice?.model ?? autoModel, fallback: nil, default: false, family: nil))
+        dirty = true
+    }
+
+    /// "Accedi…": apre nel Terminale il comando di accesso dato dal motore, in uno script `.command` temporaneo
+    /// (solo per l'utente). Con il percorso trovato dal motore la sua cartella va nel PATH: la CLI può stare fuori
+    /// dal PATH della shell (nvm, Volta…).
+    func openLogin(_ c: CliInfo) {
+        loginError = nil
+        guard let command = c.login?.trimmingCharacters(in: .whitespacesAndNewlines), !command.isEmpty else { return }
+        let quote = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        var lines = ["#!/bin/zsh -l", "clear"]
+        if let p = c.path, p.hasPrefix("/") {
+            lines.append("export PATH=\(quote((p as NSString).deletingLastPathComponent)):\"$PATH\"")
+        }
+        lines.append(command)
+        let safeKind = c.kind.filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("krites-accesso-\(safeKind).command")
+        do {
+            try (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        } catch {
+            loginError = String(format: L("Non riesco a preparare il comando di accesso: %@"), error.localizedDescription)
+            return
+        }
+        let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
+        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            if let error {
+                Task { @MainActor in
+                    self.loginError = String(format: L("Il Terminale non si apre: %@"), error.localizedDescription)
+                }
+            }
+        }
+        loginOpened.insert(c.kind)
+    }
+
     func addClaude() {
         guard !selection.models.contains(where: { $0.kind == "claude-cli" }) else { return }
         selection.models.insert(SelModel(id: "claude", label: "Claude", kind: "claude-cli", provider: nil,
@@ -301,7 +411,15 @@ final class ModelsModel {
         dirty = true
     }
 
-    func providerName(_ id: String?) -> String {
+    /// Provider di una voce; le voci in abbonamento non hanno provider e prendono il nome dal tipo.
+    func providerName(_ id: String?, kind: String? = nil) -> String {
+        if id == nil {
+            switch kind {
+            case "codex-cli": return L("Abbonamento ChatGPT (Codex CLI)")
+            case "copilot-cli": return L("Abbonamento GitHub Copilot (Copilot CLI)")
+            default: break
+            }
+        }
         guard let id else { return L("Abbonamento Claude (Claude Code)") }
         return providers.first { $0.id == id }?.name ?? id
     }
@@ -504,6 +622,7 @@ struct ModelsTab: View {
             } else {
                 SettingsPage(L("Modelli")) {
                     councilSection
+                    subscriptionsSection
                     catalogSection
                 }
             }
@@ -539,7 +658,8 @@ struct ModelsTab: View {
             ForEach(model.selection.models) { m in voiceRow(m) }
 
             HStack(spacing: 8) {
-                if !model.selection.models.contains(where: { $0.kind == "claude-cli" }) {
+                // "Aggiungi Claude" quando il motore non elenca le CLI (altrimenti c'è la riga in "Abbonamenti").
+                if model.clis.isEmpty && !model.hasVoice(kind: "claude-cli") {
                     Button("Aggiungi Claude") { model.addClaude() }
                 }
                 Spacer()
@@ -561,7 +681,7 @@ struct ModelsTab: View {
     }
 
     private func voiceDetail(_ m: SelModel, _ h: HealthDTO?) -> String {
-        var parts = [model.providerName(m.provider)]
+        var parts = [model.providerName(m.provider, kind: m.kind)]
         let inUse = h?.using ?? h?.chain?.first ?? (m.model == autoModel ? nil : m.model)
         if let inUse { parts.append(String(format: L("In uso: %@"), model.modelName(inUse, provider: m.provider))) }
         let reserves = (h?.chain?.count ?? 0) - 1
@@ -633,6 +753,69 @@ struct ModelsTab: View {
             }
             .labelsHidden().fixedSize()
         }
+    }
+
+    // MARK: Abbonamenti (CLI)
+
+    @ViewBuilder
+    private var subscriptionsSection: some View {
+        if !model.clis.isEmpty {
+            SettingsSection(L("Abbonamenti"), footer: L("Queste voci usano il tuo abbonamento tramite la sua app a riga di comando, senza chiavi API. L'accesso si fa una volta nel Terminale con “Accedi…”; per Codex e Copilot l'app spegne comandi, file e ricerca web. Lo stato diventa “Pronta” dopo la prima risposta riuscita.")) {
+                ForEach(model.clis) { c in cliRow(c) }
+                if let err = model.loginError {
+                    Text(err).font(Brand.Fonts.small).foregroundStyle(Brand.danger).textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    private func cliDetail(_ c: CliInfo, _ state: CliState) -> String {
+        switch state {
+        case .notInstalled:
+            return String(format: L("Installa “%@” e riapri questa scheda."), c.bin ?? c.name)
+        case .needsLogin:
+            return L("L'ultima richiesta ha chiesto l'accesso: usa “Accedi…”.")
+        case .unverified:
+            return L("Accesso non ancora verificato: se non l'hai fatto, usa “Accedi…”.")
+        case .ready:
+            return L("Collegata al tuo abbonamento.")
+        }
+    }
+
+    private func cliRow(_ c: CliInfo) -> some View {
+        let state = model.cliState(c)
+        let added = model.hasVoice(kind: c.kind)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(c.name).font(Brand.Fonts.bodyMedium).lineLimit(1)
+                    Text(model.providerName(nil, kind: c.kind))
+                        .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
+                }
+                Spacer(minLength: 12)
+                StatusLabel(text: state.text, status: state.status)
+            }
+            Text(cliDetail(c, state))
+                .font(Brand.Fonts.small).foregroundStyle(Brand.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                if let login = c.login, !login.isEmpty {
+                    Text(login).font(.system(.body, design: .monospaced)).foregroundStyle(Brand.secondaryText)
+                        .textSelection(.enabled).lineLimit(1)
+                }
+                Spacer(minLength: 16)
+                Button("Accedi…") { model.openLogin(c) }
+                    .help(String(format: L("Apre il Terminale con il comando di accesso di %@"), c.name))
+                    .disabled(state == .notInstalled || (c.login ?? "").isEmpty)
+                    .fixedSize()
+                Button(added ? L("Nel consiglio") : L("Aggiungi al consiglio")) { model.addCli(c) }
+                    .help(added ? String(format: L("%@ è già una voce del consiglio"), c.name)
+                                : String(format: L("Aggiunge %@ alle voci del consiglio"), c.name))
+                    .disabled(added || state == .notInstalled)
+                    .fixedSize()
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     // MARK: Aggiungi una voce
