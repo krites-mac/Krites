@@ -717,6 +717,7 @@ struct GeneralPage: View {
     var ui: SettingsPageState
     @State private var menuBar = MenuBarPreference.enabled
     @AppStorage(UpdateCheck.enabledKey) private var updates = true
+    @AppStorage(SpotlightIndex.enabledKey) private var spotlight = true
 
     private var appearanceDetail: String {
         switch appearance {
@@ -776,6 +777,14 @@ struct GeneralPage: View {
                 }
                 QuickEntryShortcutRow()
             }
+            SettingsSection(L("Spotlight")) {
+                SettingsRow(L("Mostra le discussioni in Spotlight"),
+                            detail: L("Titolo, domanda e verdetto di ogni discussione entrano nell'indice di Spotlight di questo Mac, così le ritrovi dalla ricerca di sistema. Spegnendo l'interruttore Krites toglie subito le sue discussioni dall'indice.")) {
+                    Toggle(L("Mostra le discussioni in Spotlight"), isOn: $spotlight)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            }
             SettingsSection(L("Aggiornamenti")) {
                 SettingsRow(L("Controlla gli aggiornamenti"),
                             detail: L("A ogni avvio Krites chiede a GitHub se c'è una versione nuova e ti avvisa. Non installa nulla senza il tuo consenso e non invia dati.")) {
@@ -788,6 +797,7 @@ struct GeneralPage: View {
         .onChange(of: appearance) { _, a in AppAppearance.apply(a) }
         .onChange(of: language) { _, l in AppLanguage.save(l) }
         .onChange(of: menuBar) { _, on in MenuBarPreference.set(on) }
+        .onChange(of: spotlight) { _, on in SpotlightIndex.shared.setEnabled(on) }
         .onChange(of: openAtLogin) { _, on in
             // "Da approvare" conta come attivo: spegnendo l'interruttore si annulla la registrazione.
             guard on != (LoginItem.enabled || LoginItem.needsApproval) else { return }

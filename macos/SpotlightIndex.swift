@@ -2,8 +2,12 @@
 // apre la discussione (`application(_:continue:restorationHandler:)` in SystemIntegration.swift).
 //
 // Niente agganci nello store: l'indice si riallinea rileggendo la cronologia dal motore all'avvio e a ogni
-// ricaricamento della barra laterale (fine di un dibattito, rinomina, eliminazione). Solo le discussioni cambiate
-// si rileggono per intero (verdetto); lo stato indicizzato sta in `spotlight.json` nella cartella dati.
+// ricaricamento della barra laterale (fine di un dibattito, rinomina, eliminazione). La cronologia si legge intera,
+// a pagine (`GET /api/debates?limit=&offset=`); solo le discussioni cambiate si rileggono per intero (verdetto) e si
+// indicizzano a lotti. Lo stato indicizzato sta in `spotlight.json` nella cartella dati.
+//
+// Interruttore in Impostazioni ▸ Generale (`enabledKey`, acceso se non c'è): spento, l'indice del dominio di Krites
+// si cancella e non si riallinea più; riacceso, si reindicizza tutto.
 
 import CoreSpotlight
 import Foundation
@@ -18,8 +22,13 @@ final class SpotlightIndex {
         let custom = ProcessInfo.processInfo.environment["COUNCIL_DATA"] ?? ""
         return custom.isEmpty ? "discussions" : "discussions-test"
     }()
-    /// Il motore restituisce al massimo 50 discussioni (`GET /api/debates`).
-    private static let listLimit = 50
+    /// Preferenza "Mostra le discussioni in Spotlight" (`UserDefaults`); assente = accesa.
+    static let enabledKey = "SpotlightEnabled"
+    static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
+    /// Discussioni per pagina della cronologia (il motore ne accetta fino a 500).
+    private static let pageSize = 200
+    /// Elementi per chiamata a `indexSearchableItems`: la prima indicizzazione di una cronologia lunga avanza a lotti.
+    private static let batchSize = 100
     /// Abbastanza per trovare un verdetto per parole, senza riempire l'indice.
     private static let maxVerdictChars = 8000
 
@@ -31,6 +40,8 @@ final class SpotlightIndex {
     private var again = false
     /// Eliminate durante un passaggio in corso: il passaggio non deve rimetterle nell'indice.
     private var removed = Set<String>()
+    /// Cresce a ogni spegnimento: un passaggio iniziato prima si ferma e non registra firme.
+    private var generation = 0
     private var port: () -> Int = { 0 }
 
     private init() {}
@@ -48,7 +59,7 @@ final class SpotlightIndex {
 
     /// Riallinea l'indice; le richieste ravvicinate si raccolgono in un solo passaggio.
     func refresh() {
-        guard CSSearchableIndex.isIndexingAvailable() else { return }
+        guard Self.isEnabled, CSSearchableIndex.isIndexingAvailable() else { return }
         if running { again = true; return }
         running = true
         Task { @MainActor in
@@ -58,6 +69,19 @@ final class SpotlightIndex {
             } while again
             running = false
         }
+    }
+
+    /// Interruttore delle Impostazioni (la preferenza è già salvata): acceso reindicizza, spento cancella l'indice.
+    func setEnabled(_ on: Bool) {
+        if on { refresh(); return }
+        generation += 1
+        again = false
+        loadState()
+        indexed = [:]
+        removed.removeAll()
+        saveState()
+        // Tutto il dominio, anche elementi che lo stato su disco non conosce più.
+        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [Self.domain]) { _ in }
     }
 
     /// Eliminata dalla barra laterale: fuori subito dall'indice.
@@ -70,10 +94,26 @@ final class SpotlightIndex {
         CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: [Self.identifier(id)]) { _ in }
     }
 
+    /// Cronologia intera, a pagine. `whole` = tutte le pagine lette (solo allora si tolgono le discussioni sparite).
+    private func fetchList(_ p: Int) async -> (list: [DebateSummary], whole: Bool)? {
+        var list: [DebateSummary] = []
+        var offset = 0
+        while true {
+            guard p == port(), let data = try? await Engine.call(p, "GET", "/api/debates?limit=\(Self.pageSize)&offset=\(offset)"),
+                  let page = try? JSONDecoder().decode([DebateSummary].self, from: data) else {
+                return list.isEmpty ? nil : (list, false)
+            }
+            list += page
+            if page.count < Self.pageSize { return (list, true) }
+            offset += page.count
+        }
+    }
+
     private func sync() async {
         let p = port()
-        guard p != 0, let data = try? await Engine.call(p, "GET", "/api/debates"),
-              let list = try? JSONDecoder().decode([DebateSummary].self, from: data) else { return }
+        let gen = generation
+        guard p != 0, Self.isEnabled, let fetched = await fetchList(p), gen == generation else { return }
+        let (list, whole) = fetched
         loadState()
         removed.removeAll()
         var items: [CSSearchableItem] = []
@@ -82,7 +122,8 @@ final class SpotlightIndex {
         var seen = Set<String>()
         for d in list {
             let key = String(d.id)
-            seen.insert(key)
+            // Tra una pagina e l'altra una discussione può salire in cima e ripresentarsi: conta una volta.
+            guard seen.insert(key).inserted else { continue }
             let signature = [d.status, d.activity, d.title ?? ""].joined(separator: "|")
             guard indexed[key] != signature else { continue }
             // Il verdetto c'è solo a discussione finita; prima bastano titolo e domanda.
@@ -98,32 +139,43 @@ final class SpotlightIndex {
             }
             items.append(Self.item(d, verdict: verdict))
             signatures[key] = complete ? signature : nil
-        }
-        // Eliminata mentre si leggevano i dettagli: fuori da questo passaggio.
-        items.removeAll { item in removed.contains(where: { Self.identifier(Int($0) ?? -1) == item.uniqueIdentifier }) }
-        for k in removed { signatures[k] = nil }
-        // Con la cronologia intera in mano (meno del limite) si tolgono anche le discussioni sparite.
-        var gone: [String] = []
-        if list.count < Self.listLimit {
-            gone = indexed.keys.filter { !seen.contains($0) }
-        }
-        guard !items.isEmpty || !gone.isEmpty else { return }
-        let index = CSSearchableIndex.default()
-        if !items.isEmpty {
-            do {
-                try await index.indexSearchableItems(items)
-                for (k, s) in signatures { if let s { indexed[k] = s } }
-            } catch {
-                // Niente firme: al prossimo passaggio si ritenta.
+            if items.count >= Self.batchSize {
+                guard await index(items, signatures, gen) else { return }
+                items = []
+                signatures = [:]
             }
         }
-        if !gone.isEmpty {
-            do {
-                try await index.deleteSearchableItems(withIdentifiers: gone.compactMap(Int.init).map(Self.identifier))
-                for k in gone { indexed[k] = nil }
-            } catch {}
+        guard await index(items, signatures, gen) else { return }
+        // Con la cronologia intera in mano si tolgono anche le discussioni sparite. Una discussione salita di pagina
+        // durante la lettura può mancare: esce dall'indice e rientra al prossimo passaggio (che la sua modifica avvia).
+        if whole {
+            let gone = indexed.keys.filter { !seen.contains($0) }
+            if !gone.isEmpty {
+                do {
+                    try await CSSearchableIndex.default().deleteSearchableItems(withIdentifiers: gone.compactMap(Int.init).map(Self.identifier))
+                    if gen == generation { for k in gone { indexed[k] = nil } }
+                } catch {}
+            }
         }
+        if gen == generation { saveState() }
+    }
+
+    /// Indicizza un lotto e ne registra le firme. false = Spotlight spento nel frattempo: il passaggio si ferma.
+    private func index(_ batch: [CSSearchableItem], _ signatures: [String: String?], _ gen: Int) async -> Bool {
+        guard gen == generation, Self.isEnabled else { return false }
+        // Eliminate mentre si leggevano i dettagli: fuori da questo lotto.
+        let items = batch.filter { item in !removed.contains(where: { Self.identifier(Int($0) ?? -1) == item.uniqueIdentifier }) }
+        guard !items.isEmpty else { return true }
+        do {
+            try await CSSearchableIndex.default().indexSearchableItems(items)
+        } catch {
+            return true // niente firme: al prossimo passaggio si ritenta
+        }
+        // Spento mentre Spotlight indicizzava: la cancellazione del dominio è arrivata dopo, niente firme.
+        guard gen == generation else { return false }
+        for (k, s) in signatures where !removed.contains(k) { if let s { indexed[k] = s } }
         saveState()
+        return true
     }
 
     private static func item(_ d: DebateSummary, verdict: String?) -> CSSearchableItem {
