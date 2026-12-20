@@ -703,6 +703,22 @@ func callbackBase(_ auth: URL) -> (port: String, path: String)? {
 }
 await flowTests()
 
+// MARK: VerdictText (verdetto e sintesi del dibattito)
+
+do {
+    let m = VerdictText.debateMarker
+    let p = VerdictText.parts("Verdetto.\n\n\(m)\n\nSintesi.\n")
+    check(p.verdict, "Verdetto.", "verdetto: testo prima del separatore, senza spazi")
+    check(p.debate, "Sintesi.", "verdetto: sintesi dopo il separatore")
+    let old = VerdictText.parts("Solo verdetto")
+    check(old.verdict, "Solo verdetto", "verdetto vecchio senza separatore: intero")
+    check(old.debate, nil, "verdetto vecchio: nessuna sintesi")
+    check(VerdictText.parts("V \(m)   \n").debate, nil, "sintesi vuota: nil")
+    check(VerdictText.plain("V\n\(m)\nS", heading: "Il dibattito in breve"), "V\n---\n\n**Il dibattito in breve**\nS",
+          "testo da copiare: il separatore diventa un titolo")
+    check(VerdictText.plain("V", heading: "x"), "V", "testo da copiare senza separatore: invariato")
+}
+
 if failures.isEmpty {
     print("swift: \(total) prove, tutte passate")
 } else {
